@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>併購與合資雙向評估表｜談話導引版</title>
+<style>
+:root{
+  --navy:#0F2C4A; --navy2:#173E66; --gold:#CFA85E; --gold2:#F3E7CB;
+  --ink:#1B2E40; --mute:#5B6F82; --line:#D5DEE7; --bg:#EEF2F6; --card:#FFFFFF;
+  --g:#2E8B57; --y:#D9A21B; --r:#B83A32; --n:#9AA8B5;
+  --gbg:#E6F4EC; --ybg:#FBF1D6; --rbg:#F8E3E1; --nbg:#EEF1F4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",sans-serif;line-height:1.6;font-size:15px}
+a{color:var(--navy)}
+.wrap{max-width:1380px;margin:0 auto;padding:0 20px 120px}
+header{background:var(--navy);color:#fff}
+header .wrap{padding:22px 20px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.eyebrow{color:var(--gold);font-size:13px;letter-spacing:.08em}
+h1{font-size:26px;margin:4px 0 2px;font-weight:700}
+.sub{color:#CBD6E2;font-size:14px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--gold);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:#fff;border:0;padding:8px 14px;cursor:pointer;font:inherit;font-size:14px}
+.seg button.on{background:var(--gold);color:var(--navy);font-weight:700}
+button.btn{background:transparent;color:#fff;border:1px solid #6F89A5;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-size:14px}
+button.btn:hover{border-color:#fff}
+section.card{background:var(--card);border-radius:12px;padding:20px 22px;margin:18px 0;box-shadow:0 1px 2px rgba(15,44,74,.06)}
+h2{font-size:18px;margin:0 0 12px;color:var(--navy);display:flex;align-items:center;gap:10px}
+h2 .num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--navy);color:var(--gold);font-size:13px;align-items:center;justify-content:center;font-weight:700}
+h3{font-size:15px;margin:14px 0 6px;color:var(--navy)}
+p{margin:0 0 8px}
+.mute{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px}
+label.f{display:block;font-size:13px;color:var(--mute)}
+label.f span{display:block;margin-bottom:4px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink);background:#fff}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
+.callout{background:var(--gold2);border-left:4px solid var(--gold);padding:12px 14px;border-radius:6px;margin:10px 0}
+.callout.navy{background:#E8EEF5;border-left-color:var(--navy)}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.step{background:var(--navy);color:#fff;border-radius:8px;padding:10px 12px;position:relative}
+.step b{display:block;color:var(--gold);font-size:13px}
+.step small{color:#CBD6E2;font-size:12px;line-height:1.4;display:block}
+.gates{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 14px}
+.gate{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;background:#FAFBFC}
+.gate b{color:var(--navy)}
+/* question rows */
+.dim{margin-top:22px}
+.dimhead{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--navy);color:#fff;border-radius:10px 10px 0 0}
+.dimhead .tag{font-size:12px;background:var(--gold);color:var(--navy);padding:2px 8px;border-radius:999px;font-weight:700}
+.dimhead .st{margin-left:auto;font-size:13px;display:flex;gap:6px;align-items:center}
+.q{display:grid;grid-template-columns:150px 1.25fr 1fr 1fr;border:1px solid var(--line);border-top:0;background:#fff}
+.q:last-child{border-radius:0 0 10px 10px}
+.q>div{padding:14px 14px;border-left:1px solid var(--line);min-width:0}
+.q>div:first-child{border-left:0;background:#F5F8FB}
+.q .id{font-size:12px;color:var(--mute)}
+.q .nm{font-weight:700;color:var(--navy);font-size:15px;line-height:1.4}
+.q .star{color:var(--gold);font-size:12px;margin-top:6px;display:inline-block;border:1px solid var(--gold);border-radius:999px;padding:0 8px}
+.colh{font-size:12px;color:var(--mute);letter-spacing:.04em;margin-bottom:6px}
+.ask p{margin:0 0 6px;font-size:14px}
+.ask .who{color:var(--navy);font-weight:700;font-size:13px}
+.ask .probe{background:var(--gold2);padding:6px 10px;border-radius:6px;font-size:13.5px}
+.sig{list-style:none;margin:0;padding:0;font-size:13.5px}
+.sig li{display:flex;gap:8px;margin-bottom:6px;align-items:flex-start}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px}
+.dot.g{background:var(--g)}.dot.y{background:var(--y)}.dot.r{background:var(--r)}.dot.n{background:var(--n)}
+.side{margin-bottom:8px}
+.side .lab{font-size:12.5px;color:var(--mute);margin-bottom:3px}
+.lp{display:flex;gap:6px}
+.lp button{flex:1;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 4px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:5px}
+.lp button .dot{margin:0;width:10px;height:10px}
+.lp button.on[data-v="g"]{background:var(--gbg);border-color:var(--g);color:#1F5F3B;font-weight:700}
+.lp button.on[data-v="y"]{background:var(--ybg);border-color:var(--y);color:#7A5A0B;font-weight:700}
+.lp button.on[data-v="r"]{background:var(--rbg);border-color:var(--r);color:#7D241F;font-weight:700}
+.lp button.on[data-v=""]{background:var(--nbg);border-color:var(--n);color:var(--ink);font-weight:700}
+.q textarea{min-height:58px;font-size:13.5px;margin-top:6px}
+.fix{font-size:13.5px}
+.fix .red{color:var(--r);font-weight:700}
+.fix .tools{margin:6px 0}
+.chip{display:inline-block;background:#E8EEF5;color:var(--navy);border-radius:999px;padding:1px 9px;font-size:12px;margin:2px 3px 2px 0;border:1px solid #CFDAE6}
+.fix .ev{color:var(--mute);font-size:12.5px;margin-top:6px}
+.q.hidden{display:none}
+/* six sayings */
+table.six{width:100%;border-collapse:collapse;font-size:13.5px}
+table.six th,table.six td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+table.six th{background:var(--navy);color:#fff;font-weight:600}
+table.six td:first-child{font-weight:700;color:var(--navy);white-space:nowrap}
+table.six .no{color:var(--r)}
+/* summary */
+.sumbar{position:fixed;left:0;right:0;bottom:0;background:var(--navy);color:#fff;box-shadow:0 -4px 16px rgba(0,0,0,.18);z-index:9}
+.sumbar .wrap{padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.dimchip{display:flex;align-items:center;gap:6px;font-size:13px;background:var(--navy2);padding:5px 10px;border-radius:999px}
+.dimchip .dot{margin:0}
+.stage{margin-left:auto;font-weight:700;color:var(--gold);font-size:14px}
+.sumbar button{background:var(--gold);color:var(--navy);border:0;border-radius:8px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+#result{border:2px solid var(--gold)}
+.verdict{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.verdict .big{flex:1;min-width:260px;background:var(--navy);color:#fff;border-radius:10px;padding:14px 16px}
+.verdict .big b{color:var(--gold);font-size:17px;display:block;margin-bottom:4px}
+.verdict .big p{color:#E3EAF1;font-size:14px}
+.verdict .lights{flex:1;min-width:260px}
+.vrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.vrow:last-child{border-bottom:0}
+.vrow .dot{margin:0}
+.vrow .nm{flex:1}
+.vrow .g1{font-size:12px;color:var(--mute)}
+ol.three{padding-left:22px;margin:6px 0}
+ol.three li{margin-bottom:8px}
+ol.three li b{color:var(--navy)}
+.gap{font-size:13.5px}
+.gap li{margin-bottom:4px}
+details{border:1px solid var(--line);border-radius:10px;padding:0;margin:14px 0;background:#fff}
+details summary{cursor:pointer;padding:12px 16px;font-weight:700;color:var(--navy);list-style:none;display:flex;align-items:center;gap:8px}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸";color:var(--gold);transition:transform .15s}
+details[open] summary::before{transform:rotate(90deg)}
+details .body{padding:0 16px 16px}
+.hint{font-size:12.5px;color:var(--mute)}
+footer{color:var(--mute);font-size:12.5px;text-align:center;padding:30px 0 10px}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#fff;color:var(--navy);border:1px solid var(--gold);padding:10px 16px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:14px;display:none;z-index:10}
+@media (max-width:980px){
+  .q{grid-template-columns:1fr 1fr}
+  .q>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}
+  .q>div:nth-child(2){border-left:0}
+  .q>div:nth-child(4){grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}
+  .grid{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .gates{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  .q{grid-template-columns:1fr}
+  .q>div{border-left:0;border-top:1px solid var(--line)}
+  .grid{grid-template-columns:1fr}
+  .wrap{padding:0 12px 140px}
+  h1{font-size:22px}
+  .stage{margin-left:0;width:100%}
+}
+@media print{
+  body{background:#fff;font-size:11px}
+  .wrap{max-width:none;padding:0}
+  header{background:#fff;color:#000;border-bottom:2px solid var(--navy)}
+  header .wrap{padding:6px 0}
+  .eyebrow{color:#555}.sub{color:#444}
+  .toolbar,.sumbar,.toast,.noprint{display:none !important}
+  section.card{box-shadow:none;border:1px solid #BBB;padding:10px 12px;margin:8px 0;break-inside:avoid}
+  .dim{break-inside:auto}
+  .q{break-inside:avoid}
+  .lp button{display:none}
+  .lp button.on{display:inline-flex;border:1px solid #888}
+  textarea{min-height:40px;border:1px solid #AAA}
+  .q textarea{min-height:46px}
+  details:not([open]){display:none}
+  details summary::before{content:""}
+  .step{background:#fff;color:#000;border:1px solid #888}
+  .step b{color:#000}.step small{color:#333}
+  .dimhead{background:#fff;color:#000;border:1px solid #888;border-bottom:0}
+  .dimhead .tag{background:#EEE;color:#000}
+  .verdict .big{background:#fff;color:#000;border:1px solid #888}
+  .verdict .big b,.verdict .big p{color:#000}
+  .hide-print{display:none !important}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">創投不卡卡｜第二曲線　模組四｜第三角：找專案</div>
+      <h1>併購與合資雙向評估表｜談話導引版</h1>
+      <div class="sub">先問缺哪個角，再談怎麼補。紅燈不是結案，是換結構的切入點。</div>
+    </div>
+    <div class="toolbar noprint">
+      <div class="seg" role="tablist" aria-label="模式">
+        <button type="button" id="modeFirst" class="on">首談版（4 題★）</button>
+        <button type="button" id="modeFull">完整版（12 題）</button>
+      </div>
+      <button type="button" class="btn" id="btnPrint">列印／存 PDF</button>
+      <button type="button" class="btn" id="btnReset">清除本案資料</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 一、案件資料 -->
+<section class="card" id="case">
+  <h2><span class="num">1</span>案件資料與開場</h2>
+  <div class="grid">
+    <label class="f"><span>案件代稱（勿填機密全名）</span><input id="c_code" placeholder="例：裝修平台 × 水電工班"></label>
+    <label class="f"><span>訪談日期</span><input id="c_date" type="date"></label>
+    <label class="f"><span>加速師（訪談者）</span><input id="c_me"></label>
+    <label class="f"><span>主導／買方代稱（A 方）</span><input id="c_a" placeholder="例：裝修集團"></label>
+    <label class="f"><span>合作／標的方代稱（B 方）</span><input id="c_b" placeholder="例：水電工程公司"></label>
+    <label class="f"><span>本次受訪方</span><select id="c_who"><option>A 方（主導／買方）</option><option>B 方（合作／標的方）</option><option>雙方共同</option></select></label>
+    <label class="f"><span>整併方向</span><select id="c_dir"><option>尚未確認</option><option>橫向：買規模</option><option>縱向：買毛利</option><option>互補合作</option></select></label>
+    <label class="f"><span>目前走到哪一階段</span><select id="c_stage"><option>尚未接觸</option><option>第一階段：合作</option><option>第二階段：合夥（合資）</option><option>第三階段：合併</option></select></label>
+    <label class="f"><span>本次談話目標</span><input id="c_goal" placeholder="例：確認值不值得先安排一批試單"></label>
+  </div>
+  <div class="callout">
+    <b>開場話術（降低對股權與控制權的戒心）</b><br>
+    「今天先不談股份要賣多少，也不預設一定要併購。我想先弄清楚三件事：您最想解決什麼、哪些東西願意拿出來合作、哪些底線不能動。先看有沒有值得先試一批的合作，再決定要不要往股權走。」
+  </div>
+  <div class="steps">
+    <div class="step"><b>① 問目的</b><small>照左欄開口，不要一上來談價格</small></div>
+    <div class="step"><b>② 聽原話</b><small>記客戶怎麼說，不替他下結論</small></div>
+    <div class="step"><b>③ 追具體</b><small>「您說的資源，是訂單、資金還是人？」</small></div>
+    <div class="step"><b>④ 要證據</b><small>口述要變成一份可以拿到的資料</small></div>
+    <div class="step"><b>⑤ 約下一步</b><small>誰、什麼時候、交什麼</small></div>
+  </div>
+  <p class="hint">「雙向」的意思：同一題，A 方與 B 方怕的事不一樣，兩邊分開評燈。還沒受訪的一方留「未問」，不可用另一方的說法代答。</p>
+</section>
+
+<!-- 二、主表 -->
+<section class="card" id="main">
+  <h2><span class="num">2</span>雙向訪談主表</h2>
+  <div class="gates">
+    <div class="gate"><b>第一道門｜硬門檻：戰略與規模、財稅與資產</b><br><span class="mute">任何一個紅燈，就只能停在「合作」階段——先確認有綜效、帳能併，再往下談。（P59）</span></div>
+    <div class="gate"><b>第二道門｜結構可解：控制權與節奏、願景與退場</b><br><span class="mute">紅燈不是不行，是要先把結構設計好再談合夥。四個維度都過了，才啟動合併。（P60）</span></div>
+  </div>
+  <p class="hint">首談版只放每個維度一題（★），一次見面問得完；出現疑慮再切到完整版加深。每題右欄的「紅燈怎麼接」對回模組四的破局工具與頁碼。</p>
+  <div id="qwrap"></div>
+</section>
+
+<!-- 三、結論 -->
+<section class="card" id="result">
+  <h2><span class="num">3</span>談話結論：目前走到哪、下一次要談什麼</h2>
+  <div class="verdict">
+    <div class="big"><b id="v_stage">尚未開始</b><p id="v_text">先從四題★開始問，燈號會自動推出建議階段。</p></div>
+    <div class="lights" id="v_lights"></div>
+  </div>
+  <h3>下一次見面要談的三件事</h3>
+  <ol class="three" id="v_three"><li class="mute">尚無資料。</li></ol>
+  <div id="v_gapwrap"><h3>雙方落差（同一題兩邊燈號不同）</h3><ul class="gap" id="v_gap"><li class="mute">尚無資料。</li></ul></div>
+  <label class="f" style="margin-top:12px"><span>加速師補充判斷（自由填寫）</span><textarea id="v_note" placeholder="例：A 方急著談併購，B 方只想先看訂單穩不穩；下次先談試單規模。"></textarea></label>
+</section>
+
+<!-- 四、驗證計畫 -->
+<section class="card" id="plan">
+  <h2><span class="num">4</span>第一階段「合作」的驗證計畫</h2>
+  <p class="hint">結論落在「先合作」或「合作中補件」時填這一區。先試婚，再結婚（P48）；每一步都先驗證，再往下走（P55）。</p>
+  <div class="grid">
+    <label class="f"><span>要驗證的假設</span><textarea id="p_hyp" placeholder="例：平台案量能否由工班以可接受毛利、如期回款地承作"></textarea></label>
+    <label class="f"><span>範圍與投入上限</span><textarea id="p_scope" placeholder="案量、期間、誰出資、墊款上限"></textarea></label>
+    <label class="f"><span>驗收門檻與升級條件</span><textarea id="p_pass" placeholder="指標、算法、資料來源、門檻；達標才進合夥討論"></textarea></label>
+    <label class="f"><span>停止條件與結算方式</span><textarea id="p_stop" placeholder="什麼情況暫停新派單？停了之後誰拿走什麼、誰付什麼"></textarea></label>
+    <label class="f"><span>各方負責人與期限</span><textarea id="p_owner"></textarea></label>
+    <label class="f"><span>下次會議必備交付物</span><textarea id="p_deliver" placeholder="例：試單損益、應收與實收清單、客訴返工紀錄"></textarea></label>
+  </div>
+</section>
+
+<!-- 五、六句話 -->
+<details id="six">
+  <summary>客戶常說的六句話，怎麼接（講義頁）</summary>
+  <div class="body">
+    <table class="six">
+      <thead><tr><th>客戶說</th><th>不要直接接</th><th>建議這樣追問</th><th>導向哪一題／哪個工具</th></tr></thead>
+      <tbody>
+        <tr><td>「我要上市。」</td><td class="no">「幫您把營收湊到就行。」</td><td>「先不談上市——這次合作能改善的是哪一個數字？」</td><td>01 真正缺口；P45 一億天花板</td></tr>
+        <tr><td>「我要保留經營權。」</td><td class="no">「我們完全不干涉。」</td><td>「具體是用人、報價、預算，還是付款核准？哪些可以接受監督？」</td><td>07 權限底線；P37 三權分立</td></tr>
+        <tr><td>「我的帳比較傳統。」</td><td class="no">「那開一家新公司處理就好。」</td><td>「哪些交易能用合約、發票、銀行收款對得上？哪些責任還沒盤清？」</td><td>04 帳能不能併；P53 SPV 的前提</td></tr>
+        <tr><td>「我只要現金。」</td><td class="no">「好，那我們談價格。」</td><td>「希望什麼時候收到多少？之後還願意留任或協助交接嗎？」</td><td>11 對價結構；P57 現金＋換股</td></tr>
+        <tr><td>「各一半最公平。」</td><td class="no">「好，就 50／50。」</td><td>「追加資金、換主管談不攏的時候，誰決定？」</td><td>09 僵局機制；P49 股權照資源切</td></tr>
+        <tr><td>「先給股權表示誠意。」</td><td class="no">「股份多一點就有誠意。」</td><td>「要換的具體交付是什麼？怎麼驗收？沒交付怎麼辦？」</td><td>02 綜效驗證；P48 先合作</td></tr>
+      </tbody>
+    </table>
+  </div>
+</details>
+
+<!-- 六、顧問內部頁 -->
+<details id="internal">
+  <summary>加速師內部頁（給客戶看之前要拿掉）<label class="hint" style="margin-left:auto;font-weight:400;display:flex;gap:6px;align-items:center"><input type="checkbox" id="hideInternal" checked style="width:auto">列印時隱藏</label></summary>
+  <div class="body">
+    <div class="grid">
+      <label class="f"><span>受誰委任、本次能做什麼</span><textarea id="i_role"></textarea></label>
+      <label class="f"><span>收費方式</span><textarea id="i_fee" placeholder="傳統：啟動費＋成功費（P56）；進階：營收增量對賭換股／現金＋換股／併購前重組入股 SPV（P57–58）"></textarea></label>
+      <label class="f"><span>利益衝突揭露（雙邊收費、持股、跟投）</span><textarea id="i_conflict"></textarea></label>
+      <label class="f" style="grid-column:1/-1"><span>需要會計師／律師審閱的事項與負責人</span><textarea id="i_pro" placeholder="移轉範圍、第三方同意、債權人與勞工權益、稅務與併表處理"></textarea></label>
+    </div>
+    <div class="callout navy">
+      <b>三條邊界（P64）</b>：結構是用來成局的，不是用來繞過規則的。SPV 不會自動切割舊公司的責任；合資或持股不等於可以直接把對方營收併進來（內部交易要沖銷）；換股比例不能靠挪動費用去湊。這張表是訪談與教學工具，不是投資、法律、稅務意見，也不是成交保證。
+    </div>
+  </div>
+</details>
+
+<footer>創投不卡卡｜第二曲線　模組四<br><span class="hint">填寫內容只暫存在這台裝置的瀏覽器，不會上傳；換裝置不會同步。談完請列印或存 PDF 留底，並按「清除本案資料」。</span></footer>
+</main>
+
+<div class="sumbar noprint">
+  <div class="wrap">
+    <div class="dimchip" id="s_d0"><span class="dot n"></span>戰略與規模</div>
+    <div class="dimchip" id="s_d1"><span class="dot n"></span>財稅與資產</div>
+    <div class="dimchip" id="s_d2"><span class="dot n"></span>控制權與節奏</div>
+    <div class="dimchip" id="s_d3"><span class="dot n"></span>願景與退場</div>
+    <div class="stage" id="s_stage">尚未開始</div>
+    <button type="button" id="s_go">看結論</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const DIMS = [
+  {name:'戰略與規模', gate:1, ref:'P45–46'},
+  {name:'財稅與資產', gate:1, ref:'P52–54'},
+  {name:'控制權與節奏', gate:2, ref:'P47–49'},
+  {name:'願景與退場', gate:2, ref:'P50'}
+];
+const Q = [
+ {id:'01',dim:0,star:true,name:'真正的缺口與替代方案',
+  askA:'未來一年最想補的是案量、毛利、產能，還是管理團隊？不做這件事，有沒有別的辦法？',
+  askB:'您希望對方幫您解決什麼？手上哪些客戶、技術、產能是真的拿得出來的？',
+  probe:'您說想做大，最想改善的是哪一個數字？現在卡在哪裡？',
+  g:'講得出具體缺口與數字（例：每月缺 30 件案、毛利卡在 18%）',
+  y:'講得出方向但沒有數字（「想找有資源的集團」）',
+  r:'只有上市、估值的故事，說不出營運上要改善什麼',
+  fix:'回到診斷：問「不併購的話，一億的天花板卡在哪」。缺口說不清之前，不談任何結構。',
+  tools:['P45 一億天花板','P46 橫向買規模／縱向買毛利'],
+  ev:'年度目標、產能利用率、客戶結構'},
+ {id:'02',dim:0,star:false,name:'綜效能不能驗證',
+  askA:'哪個客戶可以交叉賣？哪項成本能省下來？誰負責讓它發生？',
+  askB:'新增的案量接得住嗎？會不會排擠原有客戶、拉低品質？',
+  probe:'如果下週先做一小批，誰出單、誰交付、誰收款？',
+  g:'雙方都指得出具體交叉點，而且願意先試一批',
+  y:'綜效講得出來，但只有一方認同',
+  r:'把意向當訂單；把兩邊營收直接相加當成綜效',
+  fix:'三階段第一步「先合作」：設計派單／試單合作，先驗證毛利與回款，不談股權。',
+  tools:['P48 先合作、再合夥、後合併','P55 每一步先驗證'],
+  ev:'試單清單、單位毛利、交付與客訴紀錄'},
+ {id:'03',dim:0,star:false,name:'整合成本與資金負擔',
+  askA:'價金以外，整合系統、人事、週轉金要準備多少？錢從哪裡來？',
+  askB:'要持續交付需要多少現金？回款慢兩個月撐得住嗎？',
+  probe:'如果訂單晚兩個月進來，誰先墊？上限多少？',
+  g:'有資金來源，也算過整合期的現金流',
+  y:'有錢，但沒算過整合成本',
+  r:'只看交易價，不看整合資金與營運缺口',
+  fix:'轉到第二角「找錢」：整合期的資金可用策略金主或可轉債補，先把資金表做出來再談併。',
+  tools:['P26 策略金主','P30 可轉債 CB'],
+  ev:'資金來源、現金流預測、應收帳齡'},
+ {id:'04',dim:1,star:true,name:'帳能不能併',
+  askA:'您接受哪一種查核標準？哪一項資料缺了，就不往下走？',
+  askB:'營收、發票、收款、報稅、合約對得起來嗎？有沒有帳外收支？',
+  probe:'你們的帳如果要給會計師簽證，大概要多久整理好？／先抽一筆訂單，從報價到收款走一次，可以嗎？',
+  g:'帳可以簽證，或短期內整理得出來（「隨時可以」）',
+  y:'部分舊案不完整，但願意盤點（「要整理一下」）',
+  r:'拒絕提供關鍵資料、要求補造或隱匿（「有些帳不方便給人看」）',
+  fix:'不併舊公司，新設 SPV 承接合規業務。前提是對方願意把精華業務分清楚；連釐清都拒絕，就停。SPV 不會自動切割舊責任，移轉範圍須由會計師、律師審閱。',
+  tools:['P52 卡在帳','P53 SPV 承接合規業務','P64 專業審閱'],
+  ev:'財報、報稅、發票、銀行流水、主要合約'},
+ {id:'05',dim:1,star:false,name:'移轉範圍與責任',
+  askA:'真正要買的是股份、資產、業務，還是技術與團隊？',
+  askB:'客戶合約、執照、設備、員工、智財能不能跟著走？有擔保、爭議或第三人權利嗎？',
+  probe:'這塊業務若搬到新公司，客戶和關鍵人會跟著來嗎？需要誰同意？',
+  g:'移轉清單清楚，沒有重大爭議',
+  y:'有尚未盤清的擔保或需要第三方同意的合約',
+  r:'重大債務或權利爭議不願意說清楚',
+  fix:'改買業務或資產，不買股份；把移轉清單與責任矩陣列出來，交專業審閱後再定範圍。',
+  tools:['P53 業務剝離','P64 專業審閱'],
+  ev:'資產負債清冊、擔保、勞動與客戶合約、智財證明'},
+ {id:'06',dim:1,star:false,name:'正常化獲利與定價口徑',
+  askA:'報價是根據什麼可持續的獲利？整合成本和下行風險算進去了嗎？',
+  askB:'拿掉老闆薪資、關係人交易、一次性收益之後，還剩多少獲利？',
+  probe:'如果拿掉一次性收入、補上市場行情的薪資，獲利會是多少？',
+  g:'雙方同意用同一套正常化口徑',
+  y:'口徑不同，但願意對齊',
+  r:'為了湊換股比例而挪動費用或調整淨利',
+  fix:'估值談不攏，用結構解，不是調帳：老新配、營收增量對賭換股。換股比例以正常化獲利為基礎，由會計師覆核。',
+  tools:['P38 老新配','P54 換股併表','P57 營收增量對賭換股'],
+  ev:'正常化損益、關係人交易、淨負債與營運資金明細'},
+ {id:'07',dim:2,star:true,name:'權限底線',
+  askA:'哪些事一定要自己拍板？哪些日常營運願意授權？',
+  askB:'哪三項權限不能失去？能接受哪些財務監督與資訊揭露？',
+  probe:'您說保留經營權，具體是用人、報價、預算，還是付款核准？',
+  g:'雙方都列得出「一定要」與「可以放」，而且不衝突',
+  y:'列得出來，但有重疊（兩邊都想管報價）',
+  r:'嘴上放權、實際每一筆都要管；或一方要求全權',
+  fix:'特別股三權分立：分紅權、控制權、經營權分開談；合資股權照資源貢獻切，不照面子切；權限矩陣逐項分配。',
+  tools:['P37 三權分立','P49 股權照資源切'],
+  ev:'權限表、董事會架構、重大事項清單'},
+ {id:'08',dim:2,star:false,name:'關鍵人與整合節奏',
+  askA:'整合由誰主責？怎麼留住關鍵團隊與客戶窗口？',
+  askB:'哪些人走了就交付不了？對職稱、獎酬、文化有什麼底線？',
+  probe:'交易完成的第一天，員工和客戶會感覺到什麼不同？',
+  g:'關鍵人已經知情，而且願意留',
+  y:'關鍵人還沒被問到',
+  r:'整家公司靠單一老闆；或關鍵人明確反對',
+  fix:'回到第一角「找人」：用底薪＋選擇權、里程碑綁住關鍵人；整合節奏放慢到三階段，先合作讓團隊互相認識。',
+  tools:['P17 選擇權與 Vesting','P48 三階段'],
+  ev:'關鍵人清單、留任意願、整合計畫'},
+ {id:'09',dim:2,star:false,name:'合作層級與僵局機制',
+  askA:'有什麼理由要直接收購，而不是先合作？',
+  askB:'先試合作、共同成立合資公司、或出售股權，哪一種比較能接受？',
+  probe:'合資之後追加預算談不攏，誰決定？',
+  g:'雙方同意先合作再合夥，並接受升級條件',
+  y:'一方想直接談買斷',
+  r:'堅持 50／50 卻沒有僵局機制；或一上來就談買斷',
+  fix:'鐵律：不要一上來就談買斷。股權不對半切，核心資源較重的一方多持；先寫升級條件與僵局處理，再談比例。',
+  tools:['P47 十件有九件破局','P48 三階段','P49 股權照資源切'],
+  ev:'試單結果、出資能力、爭議處理草案'},
+ {id:'10',dim:3,star:true,name:'出口與時間表',
+  askA:'這家合資公司最後是併回母集團，還是獨立賣掉？打算幾年？',
+  askB:'需要多快落袋多少？願意留任多久？沒有上市也能接受嗎？',
+  probe:'如果三年後沒有上市，您還接受這個安排嗎？',
+  g:'雙方對出口（併回／獨立出售／長期持有）與時間表一致',
+  y:'方向一致，但時間表不同',
+  r:'一方把上市、回購、外部買家當成確定會發生的事',
+  fix:'合資公司的兩種出口先寫在前面：併回母集團或獨立出售。風格可以不同，願景一定要對齊；不一致就設計階段變現路徑。',
+  tools:['P50 兩種出口與大聯大模式','P13 路徑 B 階段變現'],
+  ev:'股權條件、流動性限制、出口時程'},
+ {id:'11',dim:3,star:false,name:'對價結構',
+  askA:'能付多少現金？股份對價或條件付款有什麼限制？',
+  askB:'要現在落袋，還是願意拿股票等估值翻倍？',
+  probe:'一半現金、一半換股，您會怎麼看？',
+  g:'接受現金＋換股混合，對估值躍升有共識',
+  y:'只要現金（追問：何時收到多少？之後留任嗎？）',
+  r:'對價與買方的支付能力明顯不匹配',
+  fix:'換股併表或現金＋換股混合；買方付不出現金，回第二角找錢，不要硬談價格。',
+  tools:['P54 換股併表','P57 現金＋換股','P26 找錢'],
+  ev:'資金證明、估值口徑、換股比例計算'},
+ {id:'12',dim:3,star:false,name:'未達標與分手條款',
+  askA:'試做不成，能承受多少損失？客戶與資料怎麼收回？',
+  askB:'訂單不足或團隊退出時，庫存、設備、應收款怎麼處理？',
+  probe:'先談最壞的狀況：停止合作之後，誰拿走什麼、誰付什麼？',
+  g:'雙方願意先把分手條款談清楚',
+  y:'願意談，但沒想過',
+  r:'只談成功怎麼分潤，拒談失敗的成本',
+  fix:'把遊戲規則寫在前面，好聚好散：終止、交接、結算條款列入第一階段合作協議。',
+  tools:['P13 規則寫在前面','P48 先試婚再結婚'],
+  ev:'終止、交接、保密、結算條件'}
+];
+const LIGHTS = [['','未問'],['g','綠'],['y','黃'],['r','紅']];
+const KEY = 'mna-jv-eval-v1';
+let state = {mode:'first', q:{}, f:{}};
+Q.forEach(q=>state.q[q.id]={a:'',b:'',note:''});
+
+/* ---------- persistence ---------- */
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&s.q){ state.mode=s.mode||'first'; Object.keys(state.q).forEach(k=>{ if(s.q[k]) state.q[k]=Object.assign(state.q[k],s.q[k]); }); state.f=s.f||{}; } }catch(e){} }
+
+/* ---------- render questions ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function nameA(){ return (document.getElementById('c_a').value||'').trim() || 'A 方（主導／買方）'; }
+function nameB(){ return (document.getElementById('c_b').value||'').trim() || 'B 方（合作／標的方）'; }
+
+function renderQ(){
+  const wrap=document.getElementById('qwrap'); wrap.innerHTML='';
+  DIMS.forEach((d,di)=>{
+    const dim=document.createElement('div'); dim.className='dim'; dim.dataset.dim=di;
+    dim.innerHTML=`<div class="dimhead"><span class="tag">第${d.gate===1?'一':'二'}道門</span><b>${d.name}</b><span class="mute" style="color:#CBD6E2;font-size:12px">${d.ref}</span><span class="st"><span class="dot n" id="dh_${di}"></span><span id="dt_${di}">未評估</span></span></div>`;
+    Q.filter(q=>q.dim===di).forEach(q=>{
+      const row=document.createElement('div'); row.className='q'; row.dataset.id=q.id; row.dataset.star=q.star?'1':'0';
+      row.innerHTML=`
+        <div><div class="id">${q.id}</div><div class="nm">${esc(q.name)}</div>${q.star?'<span class="star">★ 首談必問</span>':''}</div>
+        <div class="ask"><div class="colh">怎麼開口問</div>
+          <p><span class="who">問 A 方：</span>${esc(q.askA)}</p>
+          <p><span class="who">問 B 方：</span>${esc(q.askB)}</p>
+          <p class="probe"><b>追問：</b>${esc(q.probe)}</p></div>
+        <div><div class="colh">聽到什麼算什麼燈</div>
+          <ul class="sig"><li><span class="dot g"></span><span>${esc(q.g)}</span></li><li><span class="dot y"></span><span>${esc(q.y)}</span></li><li><span class="dot r"></span><span>${esc(q.r)}</span></li></ul>
+          <div class="side"><div class="lab">A 方燈號 ｜ <span class="an">${esc(nameA())}</span></div><div class="lp" data-side="a">${LIGHTS.map(l=>`<button type="button" data-v="${l[0]}"><span class="dot ${l[0]||'n'}"></span>${l[1]}</button>`).join('')}</div></div>
+          <div class="side"><div class="lab">B 方燈號 ｜ <span class="bn">${esc(nameB())}</span></div><div class="lp" data-side="b">${LIGHTS.map(l=>`<button type="button" data-v="${l[0]}"><span class="dot ${l[0]||'n'}"></span>${l[1]}</button>`).join('')}</div></div>
+          <textarea class="note" placeholder="雙方原話與落差（記他怎麼說，不替他下結論）"></textarea></div>
+        <div class="fix"><div class="colh">紅燈怎麼接（對回破局工具）</div>
+          <p><span class="red">接法：</span>${esc(q.fix)}</p>
+          <div class="tools">${q.tools.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>
+          <div class="ev"><b>要索取的證據：</b>${esc(q.ev)}</div></div>`;
+      // wire
+      row.querySelectorAll('.lp').forEach(lp=>{
+        lp.querySelectorAll('button').forEach(b=>{
+          b.addEventListener('click',()=>{ state.q[q.id][lp.dataset.side]=b.dataset.v; paintLights(row,q); save(); summarize(); });
+        });
+      });
+      const ta=row.querySelector('.note'); ta.value=state.q[q.id].note; ta.addEventListener('input',()=>{state.q[q.id].note=ta.value; save();});
+      dim.appendChild(row); paintLights(row,q);
+    });
+    wrap.appendChild(dim);
+  });
+  applyMode();
+}
+function paintLights(row,q){
+  row.querySelectorAll('.lp').forEach(lp=>{ const v=state.q[q.id][lp.dataset.side]; lp.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); });
+}
+function refreshNames(){ document.querySelectorAll('.an').forEach(e=>e.textContent=nameA()); document.querySelectorAll('.bn').forEach(e=>e.textContent=nameB()); }
+
+/* ---------- mode ---------- */
+function applyMode(){
+  const first=state.mode==='first';
+  document.getElementById('modeFirst').classList.toggle('on',first);
+  document.getElementById('modeFull').classList.toggle('on',!first);
+  document.querySelectorAll('.q').forEach(r=>r.classList.toggle('hidden', first && r.dataset.star!=='1'));
+  let pg=document.getElementById('pg'); if(!pg){pg=document.createElement('style');pg.id='pg';document.head.appendChild(pg);}
+  pg.textContent=`@page{size:A4 ${first?'portrait':'landscape'};margin:10mm}`;
+}
+document.getElementById('modeFirst').addEventListener('click',()=>{state.mode='first';applyMode();save();});
+document.getElementById('modeFull').addEventListener('click',()=>{state.mode='full';applyMode();save();});
+
+/* ---------- summary logic ---------- */
+const RANK={'':0,'g':1,'y':2,'r':3};
+function worst(list){ let w=''; list.forEach(v=>{ if(RANK[v]>RANK[w]) w=v; }); return w; }
+function dimLights(di){ const arr=[]; Q.filter(q=>q.dim===di).forEach(q=>{ arr.push(state.q[q.id].a, state.q[q.id].b); }); return arr.filter(Boolean); }
+const LTXT={'':'未評估','g':'綠燈','y':'黃燈','r':'紅燈'};
+
+function summarize(){
+  const dw=DIMS.map((d,i)=>{ const l=dimLights(i); return {w:worst(l), n:l.length}; });
+  // chips & dim heads
+  dw.forEach((x,i)=>{
+    const dot=x.n?x.w:'';
+    const chip=document.getElementById('s_d'+i); chip.querySelector('.dot').className='dot '+(dot||'n');
+    document.getElementById('dh_'+i).className='dot '+(dot||'n');
+    document.getElementById('dt_'+i).textContent=x.n?LTXT[x.w]:'未評估';
+  });
+  const anyAnswered=dw.some(x=>x.n>0);
+  const g1=[dw[0],dw[1]], g2=[dw[2],dw[3]];
+  const g1Unassessed=g1.filter((x,i)=>x.n===0).map((x,i)=>'');
+  let stage='', text='';
+  if(!anyAnswered){ stage='尚未開始'; text='先從四題★開始問，燈號會自動推出建議階段。'; }
+  else {
+    const g1missing=[0,1].filter(i=>dw[i].n===0).map(i=>DIMS[i].name);
+    const g1w=worst([dw[0].w,dw[1].w]);
+    if(g1missing.length){ stage='第一道門還沒問完'; text=`「${g1missing.join('」「')}」還沒有任何燈號。硬門檻沒問完之前，先不要往結構走。`; }
+    else if(g1w==='r'){
+      stage='先合作：停在第一階段，不談股權';
+      text='第一道門有紅燈。設計試單／派單合作，先驗證綜效與回款（P48）。';
+      if(dw[1].w==='r') text+=' 財稅紅燈：同步評估「不併舊公司、新設 SPV 承接合規業務」的可行性（P53），對方連釐清都拒絕就停。';
+      if(dw[0].w==='r') text+=' 戰略紅燈：先回診斷，缺口說不清不談結構（P45）。';
+    }
+    else if(g1w==='y'){ stage='合作中補件：先合作，同時索取資料'; text='硬門檻沒有紅燈但有黃燈。可以先合作，把下方「要索取的證據」在試單期間拿到，補齊再談合夥。'; }
+    else {
+      const g2missing=[2,3].filter(i=>dw[i].n===0).map(i=>DIMS[i].name);
+      const g2w=worst([dw[2].w,dw[3].w]);
+      if(g2missing.length){ stage='第一道門通過，第二道門還沒問完'; text=`有綜效、帳能併。接著問「${g2missing.join('」「')}」，這兩個維度決定合夥的結構怎麼設計。`; }
+      else if(g2w==='r'){ stage='可談合夥，但先把結構設計好'; text='硬門檻通過；控制權或願景有紅燈，是結構能解的——用三權分立、股權照資源切、出口先寫在前面，把結構談好再簽合資（P37、P49、P50）。'; }
+      else if(g2w==='y'){ stage='進合資可行性研究'; text='四個維度沒有紅燈。進入合資（JV）可行性研究：出資、權限、追加資金、利益分配與僵局處理先出草案。'; }
+      else { stage='四個維度都過了：可啟動合併／換股盡調'; text='綜效有、帳能併、權限談得開、出口一致。進入合併或換股的專業盡調與估值對齊（P54、P60）；仍須由會計師、律師審閱（P64）。'; }
+    }
+  }
+  document.getElementById('v_stage').textContent=stage;
+  document.getElementById('v_text').textContent=text;
+  document.getElementById('s_stage').textContent=stage;
+
+  // lights list
+  document.getElementById('v_lights').innerHTML=DIMS.map((d,i)=>`<div class="vrow"><span class="dot ${dw[i].n?(dw[i].w||'n'):'n'}"></span><span class="nm">${d.name}</span><span class="g1">第${d.gate===1?'一':'二'}道門｜${dw[i].n?LTXT[dw[i].w]:'未評估'}（已評 ${dw[i].n} 燈）</span></div>`).join('');
+
+  // three things
+  const scored=Q.map(q=>{ const w=worst([state.q[q.id].a,state.q[q.id].b]); return {q,w,r:RANK[w]}; }).filter(x=>x.r>=2).sort((a,b)=>b.r-a.r || a.q.id.localeCompare(b.q.id));
+  const three=[];
+  scored.slice(0,3).forEach(x=>three.push(`<li><b>${x.q.id} ${esc(x.q.name)}（${LTXT[x.w]}）</b><br>${esc(x.q.fix)}<br><span class="mute">要帶走的證據：${esc(x.q.ev)}</span></li>`));
+  if(three.length<3){
+    Q.filter(q=>q.star && !state.q[q.id].a && !state.q[q.id].b).slice(0,3-three.length).forEach(q=>three.push(`<li><b>還沒問：${q.id} ${esc(q.name)}</b><br>先開口：「${esc(q.probe)}」</li>`));
+  }
+  document.getElementById('v_three').innerHTML=three.length?three.join(''):'<li class="mute">目前沒有黃燈或紅燈；可直接進入下一階段的準備。</li>';
+
+  // gaps
+  const gaps=Q.filter(q=>state.q[q.id].a && state.q[q.id].b && state.q[q.id].a!==state.q[q.id].b)
+    .map(q=>`<li><b>${q.id} ${esc(q.name)}</b>：${esc(nameA())} ${LTXT[state.q[q.id].a]}，${esc(nameB())} ${LTXT[state.q[q.id].b]}——先處理燈號較差的一方的疑慮。</li>`);
+  document.getElementById('v_gap').innerHTML=gaps.length?gaps.join(''):'<li class="mute">目前沒有兩邊燈號不同的題目。</li>';
+}
+
+/* ---------- fields ---------- */
+const FIELDS=['c_code','c_date','c_me','c_a','c_b','c_who','c_dir','c_stage','c_goal','v_note','p_hyp','p_scope','p_pass','p_stop','p_owner','p_deliver','i_role','i_fee','i_conflict','i_pro'];
+function wireFields(){
+  FIELDS.forEach(id=>{ const el=document.getElementById(id); if(!el) return; if(state.f[id]!=null) el.value=state.f[id];
+    el.addEventListener('input',()=>{ state.f[id]=el.value; save(); if(id==='c_a'||id==='c_b'){refreshNames(); summarize();} }); });
+}
+
+/* ---------- toolbar ---------- */
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3200); }
+document.getElementById('btnPrint').addEventListener('click',()=>{
+  document.getElementById('internal').classList.toggle('hide-print', document.getElementById('hideInternal').checked);
+  let ok=false; try{ window.print(); ok=true; }catch(e){}
+  setTimeout(()=>toast('若沒有跳出列印視窗，請用瀏覽器選單列印（Ctrl／⌘ + P）。首談版為 A4 直式、完整版為 A4 橫式。'),300);
+});
+document.getElementById('hideInternal').addEventListener('change',e=>{ document.getElementById('internal').classList.toggle('hide-print', e.target.checked); });
+document.getElementById('internal').classList.add('hide-print');
+document.getElementById('btnReset').addEventListener('click',()=>{
+  const btn=document.getElementById('btnReset');
+  if(btn.dataset.arm!=='1'){ btn.dataset.arm='1'; btn.textContent='再按一次確認清除'; setTimeout(()=>{btn.dataset.arm='';btn.textContent='清除本案資料';},4000); return; }
+  state={mode:state.mode,q:{},f:{}}; Q.forEach(q=>state.q[q.id]={a:'',b:'',note:''});
+  try{localStorage.removeItem(KEY);}catch(e){}
+  FIELDS.forEach(id=>{const el=document.getElementById(id); if(el) el.value='';});
+  renderQ(); summarize(); btn.dataset.arm=''; btn.textContent='清除本案資料'; toast('已清除。');
+});
+document.getElementById('s_go').addEventListener('click',()=>{ document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'}); });
+window.addEventListener('beforeprint',()=>{ document.querySelectorAll('textarea').forEach(t=>{ t.dataset.h=t.style.height; t.style.height='auto'; t.style.height=Math.max(t.scrollHeight+4,40)+'px'; }); });
+window.addEventListener('afterprint',()=>{ document.querySelectorAll('textarea').forEach(t=>{ t.style.height=t.dataset.h||''; }); });
+
+/* ---------- init ---------- */
+load(); wireFields(); renderQ(); refreshNames(); summarize();
+if(!state.f.c_date){ const d=new Date(); const el=document.getElementById('c_date'); el.value=d.toISOString().slice(0,10); state.f.c_date=el.value; }
+})();
+</script>
+</body>
+</html>
