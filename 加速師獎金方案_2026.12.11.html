@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>加速師方案</title>
+<meta name="claude:search" content="加速師獎金試算表：天使創投案件的業務分潤計算工具。填入案件條件與募資、併購、銷項資源對接、進項資源對接、獵人才五個項目的貢獻紀錄，依級距自動計算每位加速師的點數與占比，並估算募資現金獎金、加速師股權池與各階段解鎖入帳。互動式表格，輸入自動儲存，可匯出匯入 JSON 存檔。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: case parameters on top (company name, market value, shareholding split with sub-rows, A-company baseline, equity valuation), then the five point-tariff contribution strips, outputs and the unlock schedule. */
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --surface-2:#E9EDF2; --fg:#16202B; --muted:#5B6A7A; --line:#D7DEE6;
+  --equity:#1E6F5E; --equity-soft:#DCEFE9; --cash:#AD6F22; --cash-soft:#F6E8D3; --g2:#7A4BA8; --g2-soft:#EBE2F5; --warn:#B23A3A; --good:#2E7D44;
+  --a1:#7A4BA8; --a2:#2F7FA8; --a3:#3E9C7E; --a4:#B0487A; --b1:#C98F3C; --b2:#6B7C8F; --b3:#A8603A; --b4:#8A8A3A; --seg-ink:#FFFFFF;
+  --display:"Noto Serif TC","Songti TC",serif; --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F151C; --surface:#161E27; --surface-2:#1E2833; --fg:#E6ECF2; --muted:#94A3B4; --line:#283440;
+  --equity:#4DB59B; --equity-soft:#15332C; --cash:#E2A657; --cash-soft:#3A2B16; --g2:#B48BE0; --g2-soft:#2C2140; --warn:#E06B6B; --good:#7FCB8C;
+  --a1:#B48BE0; --a2:#6FB6DE; --a3:#7FD3B4; --a4:#E58AB5; --b1:#E8BE7A; --b2:#A9B7C6; --b3:#E09A72; --b4:#C9C97A; --seg-ink:#0F151C; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0F151C; --surface:#161E27; --surface-2:#1E2833; --fg:#E6ECF2; --muted:#94A3B4; --line:#283440;
+  --equity:#4DB59B; --equity-soft:#15332C; --cash:#E2A657; --cash-soft:#3A2B16; --g2:#B48BE0; --g2-soft:#2C2140; --warn:#E06B6B; --good:#7FCB8C;
+  --a1:#B48BE0; --a2:#6FB6DE; --a3:#7FD3B4; --a4:#E58AB5; --b1:#E8BE7A; --b2:#A9B7C6; --b3:#E09A72; --b4:#C9C97A; --seg-ink:#0F151C; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);margin:0;padding-inline:16px;padding-block:28px 64px;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:22px}
+h1{font-family:var(--display);font-size:clamp(26px,4vw,34px);margin:0 0 6px;text-wrap:balance}
+h2{font-family:var(--display);font-size:19px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0;max-width:62ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.panel header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:baseline;margin-bottom:14px}
+.panel header p{margin:0;color:var(--muted);font-size:13.5px;max-width:60ch}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 22px}
+.grp-title{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500;margin:0 0 6px;grid-column:1/-1;padding-top:8px;border-top:1px solid var(--line)}
+.grp-title.first{border-top:0;padding-top:0}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;font-weight:500;gap:8px}
+.ctl label .val{font-family:var(--mono);font-size:13px;background:var(--surface-2);padding:1px 7px;border-radius:4px}
+.ctl input[type=range]{width:100%;margin:8px 0 0;accent-color:var(--equity)}
+.ctl.cash input[type=range]{accent-color:var(--cash)} .ctl.g2 input[type=range]{accent-color:var(--g2)}
+.ctl small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:4px}
+.ctl select{font:inherit;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);margin-top:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--equity);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;border-top:3px solid var(--equity)}
+.kpi.ca{border-top-color:var(--cash)} .kpi.tot{border-top-color:var(--fg)} .kpi.pt{border-top-color:var(--g2)}
+.kpi .k{font-size:12.5px;color:var(--muted)}
+.kpi .v{font-family:var(--mono);font-size:24px;font-weight:500;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:12px;color:var(--muted);margin-top:2px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:12.5px}
+th:first-child,td:first-child{text-align:left}
+td.num{font-family:var(--mono)}
+td.sub{color:var(--muted);font-size:12.5px;padding-left:22px}
+#cash td,#eq td{white-space:normal}
+tr.total td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+tr.hl td{background:var(--equity-soft)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.note{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding:4px 12px;margin:12px 0 0}
+.note.bad{color:var(--warn);border-left-color:var(--warn);font-weight:500}
+td input{font:inherit;font-family:var(--mono);width:84px;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg);text-align:right}
+.mini{font:inherit;font-size:12.5px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);cursor:pointer}
+.mini:hover{border-color:var(--equity)}
+/* 參數欄 */
+.co-name{font-family:var(--display);font-size:19px;font-weight:700;border:0;border-bottom:1px dashed var(--line);background:transparent;color:var(--fg);padding:2px 0;width:100%;max-width:440px}
+.co-name::placeholder{color:var(--muted);font-weight:600}
+.co-name:focus{border-bottom-color:var(--equity)}
+.numrow{display:flex;align-items:center;gap:6px;margin-top:8px}
+.numrow input{font:inherit;font-family:var(--mono);width:130px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);text-align:right}
+.unit{color:var(--muted);font-size:13.5px}
+.span{grid-column:1/-1}
+.holders{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.holder{border:1px solid var(--line);border-top:3px solid var(--equity);border-radius:8px;padding:14px;display:grid;gap:8px;align-content:start;min-width:0}
+.holder.ot{border-top-color:var(--cash)}
+.holder input[type=range]{width:100%;margin:0;accent-color:var(--equity)}
+.holder.ot input[type=range]{accent-color:var(--cash)}
+.htitle{font-size:13.5px;font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.htitle .numrow{margin-top:0}
+.htitle .numrow input{width:100px}
+.hname{font:inherit;font-weight:500;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.hname::placeholder{color:var(--muted);font-weight:400}
+.subs-h{font-size:12px;color:var(--muted);margin-top:4px}
+.subs{display:grid;gap:6px;padding-left:10px;border-left:2px solid var(--line)}
+.subrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.subrow input{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg)}
+.subrow input[type=text]{flex:1 1 120px;min-width:0}
+.subrow input[type=number]{width:84px;font-family:var(--mono);text-align:right}
+.subval{font-family:var(--mono);font-size:12.5px;color:var(--muted);min-width:70px;text-align:right}
+.holder .note{margin-top:2px}
+.bar{display:flex;height:36px;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:6px 0 10px;background:var(--surface-2)}
+.seg{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--seg-ink);white-space:nowrap;overflow:hidden;min-width:0;transition:width .15s}
+.seg.rest{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.22) 6px 12px)}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.bar-h{font-size:13.5px;font-weight:500;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.bar-h span{font-family:var(--mono);font-weight:400;color:var(--muted)}
+/* 加速師貢獻（五項點數制） */
+.cbs{display:grid;gap:16px}
+.cb{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.cb-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
+.cb-h h3{font-family:var(--display);font-size:17px;margin:0}
+.cb-meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.cb-meta b{font-family:var(--mono);font-weight:500;color:var(--fg)}
+.cb-meta input{font:inherit;font-family:var(--mono);width:80px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg);text-align:right}
+.prog{height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.prog i{display:block;height:100%;width:0;background:var(--c);transition:width .2s}
+.cb td input{width:100%;min-width:90px}
+.cb td input[type=text]{text-align:left;font-family:var(--body)}
+.cb td input[type=checkbox]{width:18px;height:18px;min-width:0;accent-color:var(--c);vertical-align:middle}
+.cb td select{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg)}
+.cb th,.cb td{text-align:left}
+.cb td.num,.cb th.r{text-align:right}
+.cb .note{border-left-color:var(--c)}
+.cb-lbl{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.badge{display:inline-block;font-size:11.5px;line-height:1.5;padding:1px 8px;border-radius:999px;background:var(--warn);color:#fff;white-space:nowrap;vertical-align:1px}
+.badge.ok{background:var(--good)}
+/* 分頁 */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:14.5px;font-weight:500;padding:9px 18px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px 6px 0 0}
+.tab:hover{color:var(--fg);background:var(--surface-2)}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--equity)}
+.tabpane{display:grid;gap:22px}
+.tabpane[hidden]{display:none}
+/* 加速師名單 */
+.roster{display:grid;gap:8px;padding:12px 14px;border:1px dashed var(--line);border-radius:8px;margin-bottom:16px}
+.roster-add{display:flex;gap:8px;flex-wrap:wrap}
+.roster-add input{font:inherit;flex:1 1 220px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--surface)}
+.chip button{font:inherit;font-size:12px;line-height:1;padding:3px 7px;border:0;border-radius:999px;background:var(--surface-2);color:var(--muted);cursor:pointer}
+.chip button:hover{background:var(--warn);color:#fff}
+.chip .cnt{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.cb td select.pn{min-width:130px;width:100%}
+/* 統計頁 */
+.stat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;border-top:3px solid var(--c,var(--fg))}
+.stat .k{font-size:12.5px;color:var(--muted)} .stat .v{font-family:var(--mono);font-size:24px;font-weight:500;margin-top:2px} .stat .n{font-size:12px;color:var(--muted);margin-top:2px}
+.needk{color:var(--warn);font-size:12.5px;font-family:var(--sans,inherit)}
+.pbar{display:inline-block;height:8px;border-radius:4px;background:var(--equity);vertical-align:middle;margin-right:6px;min-width:2px}
+th.r,td.r{text-align:right}
+/* 各項目 × 加速師比例圖 */
+.mix-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-bottom:12px}
+.mix-row{display:grid;grid-template-columns:130px minmax(0,1fr) 72px;gap:12px;align-items:center;margin:0 0 10px}
+.mix-row .lab{font-size:13.5px;font-weight:500}
+.mix-row .bar{margin:0;height:32px}
+.mix-row .tot{font-family:var(--mono);font-size:13px;color:var(--muted);text-align:right}
+.mix-row.sum{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.mix-row.sum .lab{font-weight:700}
+.mix-empty{display:flex;align-items:center;padding-left:10px;font-size:12.5px;color:var(--muted)}
+@media (max-width:560px){ .mix-row{grid-template-columns:1fr 60px} .mix-row .lab{grid-column:1/-1} }
+/* 存檔列 */
+.savebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13px;color:var(--muted);padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.savebar .st{flex:1 1 220px}
+.savebar .st b{font-weight:500;color:var(--fg)}
+.savebar .st.warn{color:var(--warn)}
+.savebar .mini.danger:hover{border-color:var(--warn);color:var(--warn)}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <div>
+    <h1>加速師方案</h1>
+    <p class="sub">填入案件條件與五項貢獻紀錄（募資、併購、銷項、進項、獵人才），依 2026-12-10 級距自動計點，估算現金獎金、加速師池股權與各階段入帳。</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab" role="tab" id="tabBtnCalc" aria-selected="true" aria-controls="tabCalc" data-tab="tabCalc">試算</button>
+    <button type="button" class="tab" role="tab" id="tabBtnStats" aria-selected="false" aria-controls="tabStats" data-tab="tabStats">貢獻統計</button>
+  </div>
+
+  <div class="savebar" role="group" aria-label="存檔">
+    <span class="st" id="saveStatus"></span>
+    <button type="button" class="mini" id="exportBtn" title="把目前所有輸入存成一個 JSON 檔，可備份或傳給別人">⬇ 匯出存檔</button>
+    <button type="button" class="mini" id="importBtn" title="讀入之前匯出的 JSON 檔，覆蓋目前內容">⬆ 匯入存檔</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden aria-hidden="true">
+    <button type="button" class="mini danger" id="resetBtn" title="清空所有輸入，回到預設值">清除重來</button>
+  </div>
+
+  <div id="tabCalc" class="tabpane" role="tabpanel" aria-labelledby="tabBtnCalc">
+  <section class="panel">
+    <header><input type="text" id="coName" class="co-name" placeholder="請輸入公司名稱" aria-label="公司名稱"></header>
+    <div class="controls">
+      <p class="grp-title first">案件條件（依創投公司與被扶持公司的合約；「輪」指天使創投輪次，本輪點數累計到拋售給下一輪買家時結算）</p>
+      <div class="ctl"><label for="val">公司股權總市值</label><div class="numrow"><input type="number" id="val" min="0" step="0.1" value="2"><span class="unit">億</span></div></div>
+      <div class="ctl g2"><label for="targetRev">下輪出售目標營收</label><div class="numrow"><input type="number" id="targetRev" min="0" step="1000" value="30000"><span class="unit">萬</span></div><small>併購、銷項點數級距的分母：貢獻佔此目標的比例決定落在哪一級。</small></div>
+      <div class="ctl cash"><label>本案募資總額（自動帶入） <span class="val" id="raiseV"></span></label><small>＝ 下方「募資」項目的已募合計；在那裡新增一筆募資金額，這裡與現金獎金就會跟著變。</small></div>
+
+      <p class="grp-title">被扶持公司（A 公司）目前財務——併購 EBITDA 落差判斷的基準</p>
+      <div class="ctl"><label for="aRev">A 公司年營收</label><div class="numrow"><input type="number" id="aRev" min="0" step="100" value="3000"><span class="unit">萬</span></div></div>
+      <div class="ctl"><label for="aNi">A 公司年淨利</label><div class="numrow"><input type="number" id="aNi" min="0" step="100" value="900"><span class="unit">萬</span></div></div>
+      <div class="ctl"><label for="aEbitda">A 公司稅後EBITDA</label><div class="numrow"><input type="number" id="aEbitda" min="0" step="100" value="600"><span class="unit">萬</span></div><small id="aRatioV"></small></div>
+
+      <p class="grp-title">股權分配（創投公司持股 ＋ 其他投資人持股 ＝ 100%，一方多拿另一方就少拿）</p>
+      <div class="holders">
+        <div class="holder">
+          <input type="text" id="vcName" class="hname" placeholder="請在這欄輸入天使會名稱或創投名稱" aria-label="創投公司名稱">
+          <div class="htitle"><label for="holdN">創投公司持股</label><div class="numrow"><input type="number" id="holdN" min="0" max="100" step="0.05" value="25"><span class="unit">%</span></div></div>
+          <input type="range" id="holdR" min="0" max="100" step="0.05" value="25" aria-label="創投公司持股拉條">
+          <div class="subs-h">子欄位：從創投公司持股中分出的股份（加總不超過創投持股）</div>
+          <div class="subs" id="vcSubs"></div>
+          <div><button type="button" class="mini" id="vcAdd">＋ 新增子欄位</button></div>
+          <p class="note" id="vcNote"></p>
+        </div>
+        <div class="holder ot">
+          <div class="htitle"><label for="otN">其他投資人持股</label><div class="numrow"><input type="number" id="otN" min="0" max="100" step="0.05" value="75"><span class="unit">%</span></div></div>
+          <input type="range" id="otR" min="0" max="100" step="0.05" value="75" aria-label="其他投資人持股拉條">
+          <div class="subs-h">子欄位：創投公司以外其他人的持股（加總不超過其他投資人持股）</div>
+          <div class="subs" id="otSubs"></div>
+          <div><button type="button" class="mini" id="otAdd">＋ 新增子欄位</button></div>
+          <p class="note" id="otNote"></p>
+        </div>
+      </div>
+
+      <div class="span">
+        <div class="bar-h">股權分配長條圖 <span id="barTotal"></span></div>
+        <div class="bar" id="bar" role="img" aria-label="股權分配長條圖"></div>
+        <div class="tbl"><table id="barTbl"></table></div>
+      </div>
+
+      <p class="grp-title">股權估值計算（只計算創投公司持股及其子欄位的出售）</p>
+      <div class="ctl"><label for="avgCost">平均購入股權成本</label><div class="numrow"><input type="number" id="avgCost" min="0" step="100" value="5000"><span class="unit">萬</span></div><small id="avgCostHint"></small></div>
+      <div class="span">
+        <div class="tbl"><table id="saleTbl"></table></div>
+        <p class="note" id="saleNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header><h2>加速師貢獻與點數（五項）</h2><p>募資、併購、銷項：資源對接、進項：資源對接、獵人才五個項目各自計點。點數從本輪累計到下一輪，拋售給下一輪買家時據以計算可額外分配的股權比例；分配比例不預先定義，表格只呈現各項目總點數、貢獻產值與每人占比。點數不累進：同一人在同一項目依「累計貢獻」的落點取單一級距（分五次募到 1/5 以上＝50 點，不是 10+30+50）。</p></header>
+    <div class="roster">
+      <div class="cb-lbl">加速師名單（各項目的「加速師名稱」從這裡選；按 × 刪除會一併移除該人在五個項目的所有紀錄與計分）</div>
+      <div class="roster-add"><input type="text" id="personNew" placeholder="輸入加速師名稱，按 Enter 或「新增」" aria-label="新增加速師名稱"><button type="button" class="mini" id="personAdd">＋ 新增</button></div>
+      <div class="chips" id="personList"></div>
+    </div>
+    <div class="cbs">
+      <div class="cb" style="--c:var(--cash)">
+        <div class="cb-h"><h3>募資</h3><div class="cb-meta"><span>已募 <b id="fundDone"></b>／目標募資額 <input type="number" min="0" step="100" value="5000" data-cbtarget="fund" aria-label="目標募資額" style="width:90px"> 萬</span><span>進度 <b id="fundPct"></b></span><span>總點數 <b id="fundPts"></b></span></div></div>
+        <div class="prog"><i id="fundFill"></i></div>
+        <div class="tbl"><table id="fundTbl"></table></div>
+        <div class="tbl"><table id="fundScore"></table></div>
+        <p class="note">級距（個人累計募資額 ÷ 目標募資額）：1/10 以下＝10 點；1/10～1/5＝30 點；1/5 以上＝50 點。不累進，取單一級距。</p>
+      </div>
+      <div class="cb" style="--c:var(--g2)">
+        <div class="cb-h"><h3>併購</h3><div class="cb-meta"><span>併入營收差值合計 <b id="maDone"></b></span><span>分母：下輪出售目標營收 <b id="maDen"></b></span><span>A 公司稅後EBITDA比率 <b id="maBase"></b></span><span>總點數 <b id="maPts"></b></span></div></div>
+        <div class="tbl"><table id="maTbl"></table></div>
+        <div class="tbl"><table id="maScore"></table></div>
+        <p class="note">級距（個人累計併入營收差值 ÷ 下輪出售目標營收）：1/5 以下＝10 點；1/5～1/3＝30 點；1/3 以上＝50 點。被併購公司稅後EBITDA比率與 A 公司落差在 ±2% 內不加減分；超出範圍自動註記，等拋售進下一輪後，再於「加減點」欄手動填入加多少或扣多少點。</p>
+      </div>
+      <div class="cb" style="--c:var(--equity)">
+        <div class="cb-h"><h3>銷項：資源對接</h3><div class="cb-meta"><span>增加營收合計 <b id="salDone"></b></span><span>分母：下輪出售目標營收 <b id="salDen"></b></span><span>總點數 <b id="salPts"></b></span></div></div>
+        <div class="tbl"><table id="salTbl"></table></div>
+        <div class="tbl"><table id="salScore"></table></div>
+        <p class="note">定義：介紹案件、客戶，增加原公司業績。增加營收＝推薦後營收 − 推薦前營收。級距（個人累計增加營收 ÷ 下輪出售目標營收）：1/10 以下＝5 點；1/10～1/5＝15 點；1/5 以上＝25 點。</p>
+      </div>
+      <div class="cb" style="--c:var(--a2)">
+        <div class="cb-h"><h3>進項：資源對接</h3><div class="cb-meta"><span>稅後EBITDA比率增加合計 <b id="savDone"></b></span><span>總點數 <b id="savPts"></b></span></div></div>
+        <div class="tbl"><table id="savTbl"></table></div>
+        <div class="tbl"><table id="savScore"></table></div>
+        <p class="note">定義：幫企業節省成本（對接上游、省稅、省總開支），使稅後EBITDA比率增加。級距（個人累計使比率增加的百分點）：1% 以下＝5 點；1%～2%＝15 點；2% 以上＝25 點。</p>
+      </div>
+      <div class="cb" style="--c:var(--a4)">
+        <div class="cb-h"><h3>獵人才</h3><div class="cb-meta"><span>已任滿 <b id="talentDone"></b> 人</span><span>總點數 <b id="talentPts"></b></span></div></div>
+        <div class="tbl"><table id="talentTbl"></table></div>
+        <div class="tbl"><table id="talentScore"></table></div>
+        <p class="note">部門主管＝10 點；部門主管含團隊＝30 點；C-level＝50 點。任職滿一年或滿輪次期間才計分（先勾「已任滿」）。同一人多筆取最高單筆，不累加。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header><h2>募資累進費率設定（可自訂、可新增級距）</h2><p>級距上限與費率直接改格子裡的數字；「＋ 新增級距」可以把級距越切越細。依本案募資總額累進算出加權費率。總上限 6%。</p></header>
+    <div class="tbl"><table id="tierTbl"></table></div>
+    <p class="note" id="tierNote"></p>
+  </section>
+
+  <div class="kpis">
+    <div class="kpi ca"><div class="k">募資現金獎金</div><div class="v" id="k1"></div><div class="n" id="k1n"></div></div>
+    <div class="kpi"><div class="k">加速師池市值（面額）</div><div class="v" id="k2"></div><div class="n" id="k2n"></div></div>
+    <div class="kpi"><div class="k">全部出場時整池實領</div><div class="v" id="k3"></div><div class="n" id="k3n"></div></div>
+    <div class="kpi pt"><div class="k">團隊總點數</div><div class="v" id="k4"></div><div class="n" id="k4n"></div></div>
+  </div>
+
+  <div class="two">
+    <section class="panel">
+      <header><h2>① 募資現金怎麼算</h2></header>
+      <div class="tbl"><table id="cash"></table></div>
+    </section>
+    <section class="panel">
+      <header><h2>② 股權分潤怎麼算</h2></header>
+      <div class="tbl"><table id="eq"></table></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <header><h2>③ 股權解鎖時程（階段可自訂、可新增）</h2><p>賣股的條件在上方「股權估值計算」決定；這裡決定整個加速師池分得的金額分幾個階段解鎖、每階段解鎖幾 %。入帳＝加速師池可分得總額依解鎖 % 逐階段釋出（整池金額；個人再依點數占比分，比例拋售時議定）。現金獎金不在此表，募資到位當期另發。</p></header>
+    <div class="tbl"><table id="stTbl"></table></div>
+    <p class="note" id="stNote"></p>
+  </section>
+  </div>
+
+  <div id="tabStats" class="tabpane" role="tabpanel" aria-labelledby="tabBtnStats" hidden>
+    <div class="stat-cards" id="statCards"></div>
+    <section class="panel">
+      <header><h2>團隊五項點數總計</h2><p>五個項目的點數加總，以及各項佔團隊總點數的比例。資料來自「試算」分頁的貢獻紀錄，即時同步。</p></header>
+      <div class="bar" id="teamBar" role="img" aria-label="團隊點數分布"></div>
+      <div class="tbl"><table id="teamTbl"></table></div>
+    </section>
+    <section class="panel">
+      <header><h2>每位加速師的點數與占比</h2><p>同一位加速師在五個項目裡的紀錄合併計算；每個項目依「累計貢獻取單一級距」給點（獵人才取最高單筆、併購含手動加減點）。點數換股權的比例不預先定義——拋售進下一輪時，依這裡的點數與產值占比議定。這裡的「刪除」與名單的 × 相同，會移除該人的所有紀錄、計分與名稱。</p></header>
+      <div class="tbl"><table id="personTbl"></table></div>
+      <p class="note" id="personNote"></p>
+    </section>
+    <section class="panel">
+      <header><h2>各項目貢獻比例（依加速師）</h2><p>每一條代表一個項目的點數總池，依加速師切段；段落越長，該加速師在這個項目的占比越高。人數或貢獻增加時自動重切。最後一條是五項合計。</p></header>
+      <div class="mix-legend" id="mixLegend"></div>
+      <div id="mixBars" role="img" aria-label="各項目加速師貢獻比例長條圖"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const S={coName:'',vcName:'',val:2,hold:25,cost:5000,
+    targetRev:30000,aRev:3000,aNi:900,aEbitda:600,
+    people:[],
+    cb:{fund:{target:5000,rows:[{n:'',amt:0}]},
+        ma:{rows:[{n:'',co:'',delta:'',rev:'',ebd:'',adj:''}]},
+        sal:{rows:[{n:'',item:'',pre:'',post:''}]},
+        sav:{rows:[{n:'',item:'',inc:''}]},
+        talent:{rows:[{n:'',who:'',t:10,ok:false}]}},
+    vcSubs:[{n:'一代加速師池',p:16}],
+    otSubs:[{n:'創辦團隊',p:60}],
+    sales:[{p:10,chg:30},{p:5,chg:-50}],
+    tiers:[{upto:1000,r:3},{upto:3000,r:4},{upto:Infinity,r:4.5}],
+    stages:[{n:'募資到位',unlock:20},{n:'公司整理完成',unlock:20},{n:'買主出價，首筆成交',unlock:30},{n:'交割或上市',unlock:30}]};
+  const ser=o=>JSON.stringify(o,(k,v)=>v===Infinity?'__inf__':v), de=s=>JSON.parse(s,(k,v)=>v==='__inf__'?Infinity:v);
+  const DEFAULT=de(ser(S));
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const r2=x=>Math.round(x*100)/100;
+  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+  const num=x=>{ const v=parseFloat(x); return isFinite(v)?v:0; };
+  const fmt=w=>{ if(!isFinite(w)) return '—'; if(w<0&&Math.abs(w)>=0.05) return '−'+fmt(-w); const a=Math.abs(w);
+    if(a>=10000) return (w/10000).toLocaleString('zh-TW',{maximumFractionDigits:2})+' 億';
+    if(a>=100) return Math.round(w).toLocaleString('zh-TW')+' 萬';
+    if(a<0.05) return '0'; return w.toLocaleString('zh-TW',{maximumFractionDigits:1})+' 萬'; };
+  const pct=(x,d=1)=>(isFinite(x)?x:0).toLocaleString('zh-TW',{maximumFractionDigits:d})+'%';
+  const pts1=x=>(isFinite(x)?x:0).toLocaleString('zh-TW',{maximumFractionDigits:1});
+  const vcLabel=()=>S.vcName.trim()||'創投公司';
+  const sumP=a=>a.reduce((s,x)=>s+(x.p||0),0);
+  const normName=s=>String(s||'').trim().toLowerCase();
+
+  function tierCalc(tiers,amount){ const t=[...tiers].sort((a,b)=>a.upto-b.upto); let prev=0,sum=0;
+    const rows=t.map(x=>{ const band=Math.max(0,Math.min(amount,x.upto)-prev); const amt=band*x.r/100; sum+=amt;
+      const row={from:prev,upto:x.upto,r:x.r,band,amt}; prev=x.upto; return row; });
+    return {rows,total:sum,rate:amount?sum/amount:0}; }
+  function exitCalc(stages,myTotal){ let prev=0,cumU=0;
+    const rows=stages.map(st=>{ cumU=Math.min(100,cumU+st.unlock);
+      const payable=myTotal*cumU/100, pay=payable-prev; prev=payable;
+      return {st,cumU,pay,cumPay:payable}; });
+    return {rows,received:prev,escrow:myTotal-prev,cumU}; }
+  function saleCalc(o,ratio){ const per=o.hold>0?o.cost/o.hold:0;
+    const rows=o.sales.map(x=>{ const price=per*(1+x.chg/100), proceeds=x.p*price, basis=x.p*per; return {...x,price,proceeds,basis,gain:proceeds-basis,cut:proceeds*ratio}; });
+    const t=k=>rows.reduce((s,x)=>s+x[k],0);
+    return {per,rows,sold:t('p'),proceeds:t('proceeds'),gain:t('gain'),cut:t('cut'),unsold:o.hold-t('p')}; }
+
+  // ---- 五項點數制（2026-12-10 規則） ----
+  const CB={
+    fund:{label:'募資',color:'--cash'},
+    ma:{label:'併購',color:'--g2'},
+    sal:{label:'銷項：資源對接',color:'--equity'},
+    sav:{label:'進項：資源對接',color:'--a2'},
+    talent:{label:'獵人才',color:'--a4'}};
+  const CBKEYS=Object.keys(CB);
+  const TT=[[10,'部門主管（10 點）'],[30,'部門主管含團隊（30 點）'],[50,'C-level（50 點）']];
+  const brk=(r,a,b,p)=>r<=0?0:r<a?p[0]:r<b?p[1]:p[2];
+
+  function catCalc(k){
+    const rows=S.cb[k].rows, agg=new Map(), order=[];
+    const get=n=>{ const key=normName(n)||'__blank';
+      if(!agg.has(key)){ agg.set(key,{name:String(n||'').trim()||'（未填名稱）',blank:!String(n||'').trim(),val:0,adj:0,cnt:0,best:0,ratio:null,base:0,pts:0}); order.push(key); }
+      return agg.get(key); };
+    rows.forEach(r=>{ const a=get(r.n); a.cnt++;
+      if(k==='fund') a.val+=num(r.amt);
+      else if(k==='ma'){ a.val+=num(r.delta); a.adj+=num(r.adj); }
+      else if(k==='sal') a.val+=num(r.post)-num(r.pre);
+      else if(k==='sav') a.val+=num(r.inc);
+      else { if(r.ok){ a.val++; a.best=Math.max(a.best,+r.t||0); } } });
+    const denom=k==='fund'?num(S.cb.fund.target):(k==='ma'||k==='sal')?num(S.targetRev):0;
+    let tot=0,totVal=0;
+    agg.forEach(a=>{ let base=0;
+      if(k==='fund'){ a.ratio=denom>0?a.val/denom:0; base=brk(a.ratio,1/10,1/5,[10,30,50]); }
+      else if(k==='ma'){ a.ratio=denom>0?a.val/denom:0; base=brk(a.ratio,1/5,1/3,[10,30,50]); }
+      else if(k==='sal'){ a.ratio=denom>0?a.val/denom:0; base=brk(a.ratio,1/10,1/5,[5,15,25]); }
+      else if(k==='sav'){ base=brk(a.val,1,2,[5,15,25]); }
+      else base=a.best;
+      a.base=base; a.pts=base+(k==='ma'?a.adj:0);
+      tot+=a.pts; totVal+=a.val; });
+    return {agg,order,denom,tot,totVal};
+  }
+
+  function model(o){
+    const vcSum=sumP(o.vcSubs), otSum=sumP(o.otSubs), others=100-o.hold;
+    const pool=Math.min(vcSum,o.hold), ratio=o.hold>0?pool/o.hold:0;
+    const Vw=(o.val||0)*10000, poolW=Vw*pool/100;
+    const cats={}; let teamPts=0;
+    CBKEYS.forEach(k=>{ cats[k]=catCalc(k); teamPts+=cats[k].tot; });
+    const raise=cats.fund.totVal;
+    const tc=tierCalc(o.tiers,raise), rate=tc.rate, cash=raise*rate;
+    const sale=saleCalc(o,ratio);
+    const ex=exitCalc(o.stages,sale.cut);
+    const aRatio=o.aRev>0?o.aEbitda/o.aRev*100:null;
+    return {raise,Vw,vcSum,otSum,others,pool,ratio,poolW,cats,teamPts,tc,rate,cash,sale,ex,aRatio};
+  }
+
+  // ---- structural renders (only on add / delete, so typing keeps focus) ----
+  function renderSubs(key){
+    const list=S[key], box=$(key);
+    box.innerHTML=list.map((x,i)=>`<div class="subrow"><input type="text" value="${esc(x.n)}" data-subn="${key}:${i}" placeholder="名稱" aria-label="子欄位${i+1}名稱"><input type="number" min="0" max="100" step="0.05" value="${x.p}" data-subp="${key}:${i}" aria-label="子欄位${i+1}持股"><span class="unit">%</span><span class="subval" id="${key}v${i}"></span><button type="button" class="mini" data-subdel="${key}:${i}">刪除</button></div>`).join('')
+      ||'<div class="subs-h">尚無子欄位</div>';
+  }
+  function renderSales(){
+    let h='<tr><th>預計售出股權 %</th><th>售價相對成本 ±%</th><th>每 1% 售價</th><th>售出價金</th><th>損益</th><th>加速師池分得</th><th></th></tr>';
+    S.sales.forEach((x,i)=>{ h+=`<tr><td><input type="number" min="0" max="100" step="0.05" value="${x.p}" data-salep="${i}" aria-label="第${i+1}筆售出比例"> %</td><td><input type="number" min="-100" step="5" value="${x.chg}" data-salec="${i}" aria-label="第${i+1}筆售價相對成本"> %</td><td class="num" id="sp${i}"></td><td class="num" id="sv${i}"></td><td class="num" id="sg${i}"></td><td class="num" id="sc${i}"></td><td><button type="button" class="mini" data-saledel="${i}">刪除</button></td></tr>`; });
+    h+='<tr><td class="sub">不計畫出售</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+    h+='<tr class="total"><td id="saleSold"></td><td></td><td></td><td class="num" id="saleProc"></td><td class="num" id="saleGain"></td><td class="num" id="saleCut"></td><td><button type="button" class="mini" id="saleAdd">＋ 新增</button></td></tr>';
+    $('saleTbl').innerHTML=h;
+  }
+  function personSel(k,i,cur){ const names=[...S.people]; if(cur&&!names.some(p=>normName(p)===normName(cur))) names.push(cur);
+    return `<select class="pn" data-cb="${k}:${i}:n" aria-label="加速師名稱"><option value="">— 請選擇加速師 —</option>${names.map(p=>`<option value="${esc(p)}"${p===cur?' selected':''}>${esc(p)}</option>`).join('')}</select>`; }
+  function renderCB(k){ const rows=S.cb[k].rows; let h='';
+    if(k==='fund'){
+      h='<tr><th>加速師名稱</th><th>募資金額（萬，最少單位 100）</th><th></th></tr>';
+      rows.forEach((r,i)=>{ h+=`<tr><td>${personSel(k,i,r.n)}</td><td><input type="number" min="0" step="100" value="${esc(r.amt)}" data-cb="fund:${i}:amt" aria-label="募資金額"></td><td><button type="button" class="mini" data-cbdel="fund:${i}">刪除</button></td></tr>`; });
+    } else if(k==='ma'){
+      h='<tr><th>加速師名稱</th><th>被併購公司</th><th>併入營收差值（萬）</th><th>被併購公司年營收（萬）</th><th>被併購公司稅後EBITDA（萬）</th><th>B 稅後EBITDA比率</th><th>與 A 公司落差</th><th>加減點（拋售後手動）</th><th></th></tr>';
+      rows.forEach((r,i)=>{ h+=`<tr><td>${personSel(k,i,r.n)}</td><td><input type="text" value="${esc(r.co)}" data-cb="ma:${i}:co" aria-label="被併購公司"></td><td><input type="number" step="100" value="${esc(r.delta)}" data-cb="ma:${i}:delta" aria-label="併入營收差值"></td><td><input type="number" min="0" step="100" value="${esc(r.rev)}" data-cb="ma:${i}:rev" aria-label="被併購公司年營收"></td><td><input type="number" step="10" value="${esc(r.ebd)}" data-cb="ma:${i}:ebd" aria-label="被併購公司稅後EBITDA"></td><td class="num" id="maR${i}"></td><td id="maG${i}"></td><td><input type="number" step="1" value="${esc(r.adj)}" placeholder="±點" data-cb="ma:${i}:adj" aria-label="加減點"></td><td><button type="button" class="mini" data-cbdel="ma:${i}">刪除</button></td></tr>`; });
+    } else if(k==='sal'){
+      h='<tr><th>加速師名稱</th><th>介紹的案件／客戶</th><th>推薦前營收（萬）</th><th>推薦後營收（萬）</th><th>增加營收</th><th></th></tr>';
+      rows.forEach((r,i)=>{ h+=`<tr><td>${personSel(k,i,r.n)}</td><td><input type="text" value="${esc(r.item)}" data-cb="sal:${i}:item" aria-label="介紹的案件"></td><td><input type="number" min="0" step="100" value="${esc(r.pre)}" data-cb="sal:${i}:pre" aria-label="推薦前營收"></td><td><input type="number" min="0" step="100" value="${esc(r.post)}" data-cb="sal:${i}:post" aria-label="推薦後營收"></td><td class="num" id="salG${i}"></td><td><button type="button" class="mini" data-cbdel="sal:${i}">刪除</button></td></tr>`; });
+    } else if(k==='sav'){
+      h='<tr><th>加速師名稱</th><th>節省成本的項目說明</th><th>稅後EBITDA比率增加（百分點）</th><th></th></tr>';
+      rows.forEach((r,i)=>{ h+=`<tr><td>${personSel(k,i,r.n)}</td><td><input type="text" value="${esc(r.item)}" data-cb="sav:${i}:item" aria-label="項目說明"></td><td><input type="number" step="0.1" value="${esc(r.inc)}" data-cb="sav:${i}:inc" aria-label="比率增加百分點"></td><td><button type="button" class="mini" data-cbdel="sav:${i}">刪除</button></td></tr>`; });
+    } else {
+      h='<tr><th>加速師名稱</th><th>人才姓名／職位</th><th>人才類型</th><th>已任滿一年或輪次</th><th>單筆點數</th><th></th></tr>';
+      rows.forEach((r,i)=>{ h+=`<tr><td>${personSel(k,i,r.n)}</td><td><input type="text" value="${esc(r.who)}" data-cb="talent:${i}:who" aria-label="人才姓名"></td><td><select data-cb="talent:${i}:t" aria-label="人才類型">${TT.map(([v,l])=>`<option value="${v}"${r.t===v?' selected':''}>${l}</option>`).join('')}</select></td><td><input type="checkbox"${r.ok?' checked':''} data-cb="talent:${i}:ok" aria-label="已任滿一年或輪次"></td><td class="num" id="talQ${i}"></td><td><button type="button" class="mini" data-cbdel="talent:${i}">刪除</button></td></tr>`; });
+    }
+    h+=`<tr class="total"><td colspan="9"><button type="button" class="mini" data-cbadd="${k}">＋ 新增</button></td></tr>`;
+    $(k+'Tbl').innerHTML=h;
+  }
+
+  function scoreHtml(k,c){
+    let h;
+    if(k==='fund') h='<tr><th>計分：加速師</th><th class="r">筆數</th><th class="r">累計募資額</th><th class="r">佔目標募資額</th><th class="r">點數</th><th class="r">佔本項點數</th></tr>';
+    else if(k==='ma') h='<tr><th>計分：加速師</th><th class="r">筆數</th><th class="r">累計併入差值</th><th class="r">佔下輪目標營收</th><th class="r">級距點數</th><th class="r">加減點</th><th class="r">點數</th><th class="r">佔本項點數</th></tr>';
+    else if(k==='sal') h='<tr><th>計分：加速師</th><th class="r">筆數</th><th class="r">累計增加營收</th><th class="r">佔下輪目標營收</th><th class="r">點數</th><th class="r">佔本項點數</th></tr>';
+    else if(k==='sav') h='<tr><th>計分：加速師</th><th class="r">筆數</th><th class="r">累計比率增加</th><th class="r">點數</th><th class="r">佔本項點數</th></tr>';
+    else h='<tr><th>計分：加速師</th><th class="r">筆數</th><th class="r">任滿筆數</th><th class="r">取最高單筆</th><th class="r">點數</th><th class="r">佔本項點數</th></tr>';
+    let cnt=0;
+    c.order.forEach(key=>{ const a=c.agg.get(key); cnt+=a.cnt; const share=c.tot?a.pts/c.tot*100:0;
+      if(k==='fund'||k==='sal') h+=`<tr><td>${esc(a.name)}</td><td class="num">${a.cnt}</td><td class="num">${fmt(a.val)}</td><td class="num">${pct((a.ratio||0)*100,1)}</td><td class="num">${pts1(a.pts)}</td><td class="num">${pct(share,1)}</td></tr>`;
+      else if(k==='ma') h+=`<tr><td>${esc(a.name)}</td><td class="num">${a.cnt}</td><td class="num">${fmt(a.val)}</td><td class="num">${pct((a.ratio||0)*100,1)}</td><td class="num">${a.base}</td><td class="num">${a.adj?((a.adj>0?'+':'−')+pts1(Math.abs(a.adj))):'—'}</td><td class="num">${pts1(a.pts)}</td><td class="num">${pct(share,1)}</td></tr>`;
+      else if(k==='sav') h+=`<tr><td>${esc(a.name)}</td><td class="num">${a.cnt}</td><td class="num">${pts1(a.val)} 百分點</td><td class="num">${pts1(a.pts)}</td><td class="num">${pct(share,1)}</td></tr>`;
+      else h+=`<tr><td>${esc(a.name)}</td><td class="num">${a.cnt}</td><td class="num">${a.val}</td><td class="num">${a.best||0} 點</td><td class="num">${pts1(a.pts)}</td><td class="num">${pct(share,1)}</td></tr>`; });
+    const span=k==='ma'?4:k==='sav'?2:k==='talent'?3:3;
+    const valTxt=k==='sav'?pts1(c.totVal)+' 百分點':k==='talent'?c.totVal+' 人':fmt(c.totVal);
+    h+=`<tr class="total"><td>合計</td><td class="num">${cnt}</td><td class="num">${valTxt}</td><td colspan="${span-2}"></td><td class="num">${pts1(c.tot)}</td><td class="num">${c.tot?'100%':'—'}</td></tr>`;
+    return h;
+  }
+
+  let inRender=false;
+  function render(){ inRender=true; try{ renderAll(); } finally { inRender=false; } }
+  function renderAll(){
+    const d=model(S);
+    document.title=S.coName.trim()?`加速師方案｜${S.coName.trim()}`:'加速師方案';
+    $('raiseV').textContent=fmt(d.raise);
+    $('aRatioV').textContent=d.aRatio===null?'A 公司稅後EBITDA比率：請先填年營收':`A 公司稅後EBITDA比率 ＝ ${pct(d.aRatio,2)}（併購落差與進項比率的基準）`;
+    updateCB();
+
+    // holders
+    S.vcSubs.forEach((x,i)=>{ const e=$('vcSubsv'+i); if(e) e.textContent=fmt(d.Vw*x.p/100); });
+    S.otSubs.forEach((x,i)=>{ const e=$('otSubsv'+i); if(e) e.textContent=fmt(d.Vw*x.p/100); });
+    const vcOver=d.vcSum-S.hold>0.001, otOver=d.otSum-d.others>0.001;
+    $('vcNote').textContent=`子欄位合計 ${pct(d.vcSum,2)}／上限 ${pct(S.hold,2)}`+(vcOver?`——已超過${vcLabel()}持股，計算時以 ${pct(S.hold,2)} 為上限。`:`，${vcLabel()}自留 ${pct(S.hold-d.vcSum,2)}。加速師池＝子欄位合計 ${pct(d.pool,2)}（市值 ${fmt(d.poolW)}）。`);
+    $('vcNote').classList.toggle('bad',vcOver);
+    $('otNote').textContent=`子欄位合計 ${pct(d.otSum,2)}／上限 ${pct(d.others,2)}`+(otOver?'——已超過其他投資人持股，請下修子欄位。':`，未分配 ${pct(d.others-d.otSum,2)}。`);
+    $('otNote').classList.toggle('bad',otOver);
+
+    // bar chart
+    const segs=[]; const A=['--a1','--a2','--a3','--a4'], B=['--b1','--b2','--b3','--b4'];
+    let left=S.hold; S.vcSubs.forEach((x,i)=>{ const p=Math.max(0,Math.min(x.p,left)); left-=p; segs.push({n:x.n.trim()||`子欄位 ${i+1}`,g:vcLabel(),p,c:A[i%A.length]}); });
+    segs.push({n:`${vcLabel()}（自留）`,g:vcLabel(),p:Math.max(0,left),c:'--equity',rest:true});
+    left=d.others; S.otSubs.forEach((x,i)=>{ const p=Math.max(0,Math.min(x.p,left)); left-=p; segs.push({n:x.n.trim()||`子欄位 ${i+1}`,g:'其他投資人',p,c:B[i%B.length]}); });
+    segs.push({n:'其他投資人（未分配）',g:'其他投資人',p:Math.max(0,left),c:'--cash',rest:true});
+    $('bar').innerHTML=segs.filter(s=>s.p>0).map(s=>`<div class="seg${s.rest?' rest':''}" style="width:${s.p}%;background-color:var(${s.c})" title="${esc(s.n)} ${pct(s.p,2)}">${s.p>=9?`<span>${esc(s.n)} ${pct(s.p,2)}</span>`:''}</div>`).join('');
+    $('barTotal').textContent=`公司總市值 ${fmt(d.Vw)}`;
+    let bt='<tr><th>持股人</th><th>所屬</th><th>持股 %</th><th>市值</th></tr>';
+    segs.filter(s=>s.p>0).forEach(s=>{ bt+=`<tr><td><span class="sw" style="background:var(${s.c})"></span>${esc(s.n)}</td><td>${esc(s.g)}</td><td class="num">${pct(s.p,2)}</td><td class="num">${fmt(d.Vw*s.p/100)}</td></tr>`; });
+    bt+=`<tr class="total"><td>合計</td><td></td><td class="num">${pct(segs.reduce((a,s)=>a+s.p,0),2)}</td><td class="num">${fmt(d.Vw)}</td></tr>`;
+    $('barTbl').innerHTML=bt;
+
+    // valuation
+    const sl=d.sale;
+    $('avgCostHint').textContent=`${vcLabel()}取得全部 ${pct(S.hold,2)} 持股花的總金額；每 1% 平均成本 ${fmt(sl.per)}。`;
+    sl.rows.forEach((r,i)=>{ $('sp'+i).textContent=fmt(r.price); $('sv'+i).textContent=fmt(r.proceeds);
+      $('sg'+i).textContent=(r.gain>=0.05?'+':'')+fmt(r.gain); $('sg'+i).style.color=r.gain>=0?'var(--good)':'var(--warn)'; $('sc'+i).textContent=fmt(r.cut); });
+    const unsoldCell=$('saleTbl').querySelector('tr:nth-last-child(2) td:nth-child(2)'); if(unsoldCell){ unsoldCell.textContent=pct(Math.max(0,sl.unsold),2); unsoldCell.className='num'; }
+    $('saleSold').textContent=`合計售出 ${pct(sl.sold,2)}`; $('saleProc').textContent=fmt(sl.proceeds);
+    $('saleGain').textContent=(sl.gain>=0.05?'+':'')+fmt(sl.gain); $('saleGain').style.color=sl.gain>=0?'var(--good)':'var(--warn)'; $('saleCut').textContent=fmt(sl.cut);
+    const sOver=sl.sold-S.hold>0.001;
+    $('saleNote').textContent=(sOver?`售出合計 ${pct(sl.sold,2)} 超過${vcLabel()}持股 ${pct(S.hold,2)}，請下修。 `:'')+`每 1% 平均成本 ${fmt(sl.per)}（成本 ${fmt(S.cost)} ÷ 持股 ${pct(S.hold,2)}）；目前市值每 1% 為 ${fmt(d.Vw/100)}。加速師池佔${vcLabel()}持股 ${pct(d.ratio*100,2)}，依售出價金按此比例，整個加速師池可分得 ${fmt(sl.cut)}。`;
+    $('saleNote').classList.toggle('bad',sOver);
+
+    $('k1').textContent=fmt(d.cash); $('k1n').textContent=`已募合計 ${fmt(d.raise)} × 加權 ${pct(d.rate*100,2)}`;
+    $('k2').textContent=fmt(d.poolW); $('k2n').textContent=`加速師池佔公司 ${pct(d.pool,2)}（市值 ${fmt(d.Vw)}）`;
+    $('k3').textContent=fmt(d.ex.received); $('k3n').textContent=`依估值售出後整池分得 ${fmt(d.sale.cut)}；未解鎖暫留 ${fmt(d.ex.escrow)}`;
+    $('k4').textContent=pts1(d.teamPts)+' 點'; $('k4n').textContent='五項合計；個人股權比例依點數占比於拋售時議定';
+
+    $('cash').innerHTML=`<tr><th>項目</th><th>金額</th></tr>
+      <tr><td>本案募資總額（募資項目已募合計，決定加權費率）</td><td class="num">${fmt(d.raise)}</td></tr>
+      <tr><td>加權費率</td><td class="num">${pct(d.rate*100,2)}</td></tr>
+      <tr class="total"><td>募資完成當期實領</td><td class="num">${fmt(d.cash)}</td></tr>`;
+
+    $('eq').innerHTML=`<tr><th>項目</th><th>金額</th></tr>
+      <tr><td>${esc(vcLabel())}持股 ${pct(S.hold,2)}</td><td class="num">${fmt(d.Vw*S.hold/100)}</td></tr>
+      <tr><td>加速師池（佔公司 ${pct(d.pool,2)}）</td><td class="num">${fmt(d.poolW)}</td></tr>
+      <tr><td>依股權估值計算售出 ${pct(d.sale.sold,2)} 後，整池分得</td><td class="num">${fmt(d.sale.cut)}</td></tr>
+      <tr class="total"><td>依解鎖時程全程實領（整池）</td><td class="num">${fmt(d.ex.received)}</td></tr>
+      <tr><td class="sub">個人分配＝整池實領 × 個人點數占比；比例不預先定義，拋售進下一輪時依各項目點數與產值占比議定（見「貢獻統計」分頁）</td><td class="num">—</td></tr>`;
+
+    // exit schedule editor
+    const sumU=S.stages.reduce((s,x)=>s+x.unlock,0);
+    let st='<tr><th>階段</th><th>解鎖 %</th><th>累計解鎖</th><th>本階段入帳（整池）</th><th>累計入帳</th><th></th></tr>';
+    d.ex.rows.forEach((r,i)=>{ st+=`<tr><td><input type="text" value="${esc(r.st.n)}" data-sn="${i}" style="width:160px;text-align:left" aria-label="階段${i+1}名稱"></td><td><input type="number" step="5" min="0" value="${r.st.unlock}" data-su="${i}" aria-label="階段${i+1}解鎖"></td><td class="num">${pct(r.cumU,1)}</td><td class="num">${fmt(r.pay)}</td><td class="num">${fmt(r.cumPay)}</td><td>${d.ex.rows.length<=1?'':'<button type="button" class="mini" data-sdel="'+i+'">刪除</button>'}</td></tr>`; });
+    st+=`<tr class="total"><td>合計</td><td class="num">${sumU}%</td><td></td><td class="num">${fmt(d.ex.received)}</td><td></td><td><button type="button" class="mini" id="stAdd">＋ 新增階段</button></td></tr>`;
+    $('stTbl').innerHTML=st;
+    const sl2=d.sale, vcKeep=sl2.proceeds-sl2.cut, basis=sl2.rows.reduce((s,x)=>s+x.basis,0);
+    const warn=[];
+    if(sumU>100.01) warn.push(`解鎖合計 ${sumU}% 超過 100%，計算時以 100% 為上限`);
+    else if(sumU<99.99) warn.push(`解鎖合計 ${sumU}%，差額 ${fmt(d.ex.escrow)} 暫留不發`);
+    $('stNote').textContent=(warn.length?warn.join('；')+'。 ':'')+`整池：加速師池可分得 ${fmt(sl2.cut)}，依解鎖時程全程實領 ${fmt(d.ex.received)}。${vcLabel()}視角：售出 ${pct(sl2.sold,2)} 得價金 ${fmt(sl2.proceeds)}，對照這部分成本 ${fmt(basis)} → ${sl2.gain>=0?'獲利':'虧損'} ${fmt(Math.abs(sl2.gain))}${basis?'（'+pct(sl2.gain/basis*100,0)+'）':''}；分給加速師池 ${fmt(sl2.cut)}，自留 ${fmt(vcKeep)}${sl2.unsold>0.001?'，另有 '+pct(sl2.unsold,2)+' 持股不計畫出售、未計入':''}。`;
+    $('stNote').classList.toggle('bad',sumU>100.01);
+
+    // tier editor
+    let tt='<tr><th>級距（累計募資額）</th><th>提撥獎金比率 %</th><th>本案落在此級距</th><th>獎金</th><th></th></tr>';
+    d.tc.rows.forEach((r,i)=>{ const last=r.upto===Infinity;
+      tt+=`<tr><td>${fmt(r.from)} ${last?'以上':'～ <input type="number" step="100" min="0" value="'+r.upto+'" data-tu="'+i+'" aria-label="第'+(i+1)+'級上限"> 萬'}</td><td><input type="number" step="0.1" min="0" max="6" value="${r.r}" data-tr2="${i}" aria-label="第${i+1}級費率"></td><td class="num">${fmt(r.band)}</td><td class="num">${fmt(r.amt)}</td><td>${(last||d.tc.rows.length<=2)?'':'<button type="button" class="mini" data-del="'+i+'">刪除</button>'}</td></tr>`; });
+    tt+=`<tr class="total"><td>合計</td><td class="num">加權 ${pct(d.rate*100,2)}</td><td class="num">${fmt(d.raise)}</td><td class="num">${fmt(d.tc.total)}</td><td><button type="button" class="mini" id="tierAdd">＋ 新增級距</button></td></tr>`;
+    $('tierTbl').innerHTML=tt;
+    const over=d.rate>0.06+1e-9;
+    $('tierNote').textContent=over?`加權費率 ${pct(d.rate*100,2)} 已超過 6% 上限，請下修費率或級距。`:`6% 上限為 ${fmt(d.raise*.06)}；目前合計 ${fmt(d.tc.total)}，剩餘 ${fmt(d.raise*.06-d.tc.total)} 保留給帶人 override 與外部引薦。`;
+    $('tierNote').classList.toggle('bad',over);
+  }
+
+  // ---- 五項貢獻：數值更新 ----
+  function updateCB(){
+    const d=model(S);
+    // 募資
+    const cf=d.cats.fund, ftar=num(S.cb.fund.target), fp=ftar>0?cf.totVal/ftar*100:0;
+    $('fundDone').textContent=fmt(cf.totVal);
+    $('fundPct').textContent=pct(fp,1)+(fp>100+1e-9?'（超額）':''); $('fundPct').style.color=fp>100+1e-9?'var(--good)':'';
+    $('fundFill').style.width=Math.min(100,fp)+'%';
+    $('fundPts').textContent=pts1(cf.tot)+' 點';
+    // 併購
+    $('maDone').textContent=fmt(d.cats.ma.totVal); $('maDen').textContent=fmt(num(S.targetRev));
+    $('maBase').textContent=d.aRatio===null?'—':pct(d.aRatio,2);
+    $('maPts').textContent=pts1(d.cats.ma.tot)+' 點';
+    S.cb.ma.rows.forEach((r,i)=>{ const e1=$('maR'+i), e2=$('maG'+i); if(!e1||!e2) return;
+      const rv=num(r.rev), eb=num(r.ebd), br=rv>0?eb/rv*100:null;
+      e1.textContent=br===null?'—':pct(br,2);
+      if(br===null||d.aRatio===null){ e2.innerHTML='<span class="subs-h">—（填被併購公司年營收與EBITDA後判斷）</span>'; }
+      else{ const diff=br-d.aRatio, out=Math.abs(diff)>2+1e-9;
+        e2.innerHTML=`<span style="font-family:var(--mono)">${(diff>=0?'+':'−')+pct(Math.abs(diff),2)}</span> ${out?'<span class="badge">註記：超出 ±2%，拋售後加減點</span>':'<span class="badge ok">±2% 內，照級距給點</span>'}`; } });
+    // 銷項
+    $('salDone').textContent=fmt(d.cats.sal.totVal); $('salDen').textContent=fmt(num(S.targetRev));
+    $('salPts').textContent=pts1(d.cats.sal.tot)+' 點';
+    S.cb.sal.rows.forEach((r,i)=>{ const e=$('salG'+i); if(e) e.textContent=fmt(num(r.post)-num(r.pre)); });
+    // 進項
+    $('savDone').textContent=pts1(d.cats.sav.totVal)+' 百分點';
+    $('savPts').textContent=pts1(d.cats.sav.tot)+' 點';
+    // 獵人才
+    $('talentDone').textContent=d.cats.talent.totVal;
+    $('talentPts').textContent=pts1(d.cats.talent.tot)+' 點';
+    S.cb.talent.rows.forEach((r,i)=>{ const e=$('talQ'+i); if(e) e.textContent=r.ok?((+r.t||0)+' 點'):'0（未任滿）'; });
+    // 計分表
+    CBKEYS.forEach(k=>{ $(k+'Score').innerHTML=scoreHtml(k,d.cats[k]); });
+    renderPeople(); if(inRender) renderStats(); else render(); scheduleSave();
+  }
+
+  // ---- 加速師名單 ----
+  const personRowCount=name=>CBKEYS.reduce((s,k)=>s+S.cb[k].rows.filter(r=>normName(r.n)===normName(name)).length,0);
+  function renderPeople(){ const box=$('personList');
+    box.innerHTML=S.people.length?S.people.map(p=>`<span class="chip">${esc(p)}<span class="cnt">${personRowCount(p)} 筆</span><button type="button" data-pdel="${esc(p)}" aria-label="刪除 ${esc(p)}" title="刪除此加速師及其所有紀錄">×</button></span>`).join(''):'<span class="subs-h">尚未新增加速師。先在上方輸入名稱，各項目的紀錄才能選。</span>'; }
+  function addPerson(){ const inp=$('personNew'), n=inp.value.trim(); if(!n) return;
+    if(S.people.some(p=>normName(p)===normName(n))){ inp.select(); return; }
+    S.people.push(n); inp.value=''; CBKEYS.forEach(renderCB); updateCB(); inp.focus(); }
+  function deletePerson(name){ const cnt=personRowCount(name);
+    if(!confirm(`刪除加速師「${name}」？\n將一併移除此人在五個項目的 ${cnt} 筆紀錄與計分，無法復原。`)) return;
+    CBKEYS.forEach(k=>{ S.cb[k].rows=S.cb[k].rows.filter(r=>normName(r.n)!==normName(name)); });
+    S.people=S.people.filter(p=>normName(p)!==normName(name));
+    CBKEYS.forEach(renderCB); updateCB(); }
+  $('personAdd').addEventListener('click',addPerson);
+  $('personNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addPerson(); } });
+  document.addEventListener('click',e=>{ const ds=e.target.dataset||{};
+    if(ds.pdel!==undefined){ deletePerson(ds.pdel); }
+    else if(ds.tab){ document.querySelectorAll('.tab').forEach(b=>{ const on=b.dataset.tab===ds.tab; b.setAttribute('aria-selected',on); $(b.dataset.tab).hidden=!on; }); window.scrollTo({top:0,behavior:'smooth'}); } });
+
+  // ---- 貢獻統計分頁 ----
+  function renderStats(){ const d=model(S);
+    const resTxt=k=>{ const c=d.cats[k];
+      return k==='fund'?`已募 ${fmt(c.totVal)}`:k==='ma'?`併入差值 ${fmt(c.totVal)}`:k==='sal'?`增加營收 ${fmt(c.totVal)}`:k==='sav'?`比率增加 ${pts1(c.totVal)} 百分點`:`任滿 ${c.totVal} 人`; };
+    $('statCards').innerHTML=CBKEYS.map(k=>`<div class="stat" style="--c:var(${CB[k].color})"><div class="k">${CB[k].label}點數</div><div class="v">${pts1(d.cats[k].tot)} 點</div><div class="n">${resTxt(k)}</div></div>`).join('')
+      +`<div class="stat"><div class="k">團隊總點數</div><div class="v">${pts1(d.teamPts)} 點</div><div class="n">${S.people.length} 位加速師</div></div>`
+      +`<div class="stat" style="--c:var(--equity)"><div class="k">加速師池市值（面額）</div><div class="v">${fmt(d.poolW)}</div><div class="n">全部出場時整池分得 ${fmt(d.sale.cut)}</div></div>`;
+    $('teamBar').innerHTML=d.teamPts?CBKEYS.filter(k=>d.cats[k].tot>0).map(k=>{ const p=d.cats[k].tot/d.teamPts*100; return `<div class="seg" style="width:${p}%;background-color:var(${CB[k].color})" title="${CB[k].label} ${pts1(d.cats[k].tot)} 點">${p>=12?`<span>${CB[k].label} ${pct(p,0)}</span>`:''}</div>`; }).join(''):'';
+    let th='<tr><th>項目</th><th class="r">筆數</th><th class="r">貢獻產值</th><th class="r">點數</th><th class="r">佔團隊總點數</th></tr>';
+    CBKEYS.forEach(k=>{ const c=d.cats[k]; let cnt=0; c.agg.forEach(a=>cnt+=a.cnt);
+      th+=`<tr><td><span class="sw" style="background:var(${CB[k].color})"></span>${CB[k].label}</td><td class="num">${cnt}</td><td class="num">${resTxt(k)}</td><td class="num">${pts1(c.tot)}</td><td class="num">${pct(d.teamPts?c.tot/d.teamPts*100:0,1)}</td></tr>`; });
+    th+=`<tr class="total"><td>合計</td><td class="num">${CBKEYS.reduce((s,k)=>s+S.cb[k].rows.length,0)}</td><td></td><td class="num">${pts1(d.teamPts)}</td><td class="num">${d.teamPts?'100%':'—'}</td></tr>`;
+    $('teamTbl').innerHTML=th;
+    // per person
+    const order=[], map=new Map();
+    const get=name=>{ const key=normName(name)||'__blank'; if(!map.has(key)){ map.set(key,{name:String(name||'').trim()||'（未填名稱）',blank:!String(name||'').trim(),p:{fund:0,ma:0,sal:0,sav:0,talent:0},total:0}); order.push(key); } return map.get(key); };
+    S.people.forEach(p=>get(p));
+    CBKEYS.forEach(k=>{ d.cats[k].order.forEach(key=>{ const a=d.cats[k].agg.get(key); const g=get(a.blank?'':a.name); g.p[k]=a.pts; g.total+=a.pts; }); });
+    const maxPts=Math.max(1,...order.map(k=>map.get(k).total));
+    let ph='<tr><th>加速師</th><th class="r">募資</th><th class="r">併購</th><th class="r">銷項</th><th class="r">進項</th><th class="r">獵人才</th><th class="r">合計點數</th><th class="r">佔團隊總點數</th><th></th></tr>';
+    order.forEach(key=>{ const a=map.get(key);
+      ph+=`<tr><td>${esc(a.name)}</td><td class="num">${pts1(a.p.fund)}</td><td class="num">${pts1(a.p.ma)}</td><td class="num">${pts1(a.p.sal)}</td><td class="num">${pts1(a.p.sav)}</td><td class="num">${pts1(a.p.talent)}</td><td class="num"><span class="pbar" style="width:${Math.max(0,a.total)/maxPts*60}px"></span>${pts1(a.total)}</td><td class="num">${pct(d.teamPts?a.total/d.teamPts*100:0,1)}</td><td>${a.blank?'':`<button type="button" class="mini" data-pdel="${esc(a.name)}">刪除</button>`}</td></tr>`; });
+    if(!order.length) ph+='<tr><td colspan="9" class="sub">尚無資料。請先在「試算」分頁新增加速師並填入貢獻。</td></tr>';
+    ph+=`<tr class="total"><td>團隊合計</td><td class="num">${pts1(d.cats.fund.tot)}</td><td class="num">${pts1(d.cats.ma.tot)}</td><td class="num">${pts1(d.cats.sal.tot)}</td><td class="num">${pts1(d.cats.sav.tot)}</td><td class="num">${pts1(d.cats.talent.tot)}</td><td class="num">${pts1(d.teamPts)}</td><td class="num">${d.teamPts?'100%':'—'}</td><td></td></tr>`;
+    $('personTbl').innerHTML=ph;
+    const blankCnt=CBKEYS.reduce((s,k)=>s+S.cb[k].rows.filter(r=>!String(r.n||'').trim()).length,0);
+    // 各項目 × 加速師比例長條圖
+    const PAL=['--a1','--a2','--a3','--a4','--b1','--b3','--b4','--b2'];
+    const people=order.map(k=>map.get(k)).filter(a=>!a.blank||a.total>0);
+    const colorOf=a=>a.blank?'--muted':PAL[people.filter(x=>!x.blank).indexOf(a)%PAL.length];
+    $('mixLegend').innerHTML=people.length?people.map(a=>`<span><span class="sw" style="background:var(${colorOf(a)})"></span>${esc(a.name)}</span>`).join(''):'';
+    const mixRow=(label,getPts,cls)=>{ const vals=people.map(a=>({a,v:Math.max(0,getPts(a))})); const tot=vals.reduce((s,x)=>s+x.v,0);
+      const segs=tot>0?vals.filter(x=>x.v>0).map(x=>{ const p=x.v/tot*100; return `<div class="seg" style="width:${p}%;background-color:var(${colorOf(x.a)})" title="${esc(x.a.name)}：${pts1(x.v)} 點（${pct(p,1)}）">${p>=12?`<span>${esc(x.a.name)} ${pct(p,0)}</span>`:''}</div>`; }).join(''):'<div class="mix-empty">尚無點數</div>';
+      return `<div class="mix-row${cls?' '+cls:''}"><div class="lab">${label}</div><div class="bar">${segs}</div><div class="tot">${pts1(tot)} 點</div></div>`; };
+    $('mixBars').innerHTML=people.length
+      ?CBKEYS.map(k=>mixRow(CB[k].label,a=>a.p[k])).join('')+mixRow('五項合計',a=>a.total,'sum')
+      :'<p class="note">尚無資料。請先在「試算」分頁新增加速師並填入貢獻。</p>';
+    $('personNote').textContent=blankCnt?`有 ${blankCnt} 筆紀錄尚未選擇加速師，列在「（未填名稱）」，請回「試算」分頁補選。`:'所有紀錄都已對應到加速師。'; }
+
+  // ---- 五項貢獻：輸入事件 ----
+  document.addEventListener('input',e=>{ const ds=e.target.dataset||{};
+    if(ds.cb){ const [k,i,f]=ds.cb.split(':'), r=S.cb[k].rows[+i]; if(!r) return;
+      if(f==='ok'){ r.ok=e.target.checked; }
+      else if(f==='t'){ r.t=parseInt(e.target.value)||10; }
+      else if(['amt','delta','rev','ebd','pre','post','inc','adj'].includes(f)){ const v=parseFloat(e.target.value); r[f]=isFinite(v)?v:(f==='amt'?0:''); }
+      else r[f]=e.target.value;
+      updateCB(); }
+    else if(ds.cbtarget){ const v=parseFloat(e.target.value); S.cb[ds.cbtarget].target=isFinite(v)?Math.max(0,v):0; updateCB(); } });
+  document.addEventListener('change',e=>{ const ds=e.target.dataset||{};
+    if(ds.cb){ const [k,i,f]=ds.cb.split(':'); const r=S.cb[k]&&S.cb[k].rows[+i]; if(!r) return;
+      if(k==='fund'&&f==='amt'){ r.amt=Math.max(0,Math.round(num(r.amt)/100)*100); e.target.value=r.amt; updateCB(); } } });
+  document.addEventListener('click',e=>{ const ds=e.target.dataset||{};
+    if(ds.cbadd){ const d0=de(ser(DEFAULT.cb[ds.cbadd].rows[0])); S.cb[ds.cbadd].rows.push(d0); renderCB(ds.cbadd); updateCB(); }
+    else if(ds.cbdel){ const [k,i]=ds.cbdel.split(':'); S.cb[k].rows.splice(+i,1); renderCB(k); updateCB(); } });
+
+  // ---- parameter inputs ----
+  function setHold(v,src){ v=r2(clamp(isFinite(v)?v:0,0,100)); S.hold=v; const o=r2(100-v);
+    if(src!=='holdN') $('holdN').value=v; $('holdR').value=v;
+    if(src!=='otN') $('otN').value=o; $('otR').value=o; render(); }
+  $('holdN').addEventListener('input',e=>{ const v=parseFloat(e.target.value); if(isFinite(v)) setHold(v,'holdN'); });
+  $('holdR').addEventListener('input',e=>setHold(parseFloat(e.target.value),'holdR'));
+  $('otN').addEventListener('input',e=>{ const v=parseFloat(e.target.value); if(isFinite(v)) setHold(100-clamp(v,0,100),'otN'); });
+  $('otR').addEventListener('input',e=>setHold(100-parseFloat(e.target.value),'otR'));
+  ['holdN','otN'].forEach(id=>$(id).addEventListener('change',()=>{ $('holdN').value=S.hold; $('otN').value=r2(100-S.hold); }));
+  $('coName').addEventListener('input',e=>{ S.coName=e.target.value; render(); });
+  $('vcName').addEventListener('input',e=>{ S.vcName=e.target.value; render(); });
+  $('val').addEventListener('input',e=>{ const v=parseFloat(e.target.value); S.val=isFinite(v)?Math.max(0,v):0; render(); });
+  $('avgCost').addEventListener('input',e=>{ const v=parseFloat(e.target.value); S.cost=isFinite(v)?Math.max(0,v):0; render(); });
+  ['targetRev','aRev','aNi','aEbitda'].forEach(id=>$(id).addEventListener('input',e=>{ const v=parseFloat(e.target.value); S[id]=isFinite(v)?Math.max(0,v):0; render(); }));
+
+  // sub-rows & sale rows: live update while typing, clamp on change
+  const subCap=(key,i)=>{ const parent=key==='vcSubs'?S.hold:100-S.hold; return Math.max(0,parent-S[key].reduce((s,x,j)=>j===i?s:s+x.p,0)); };
+  const saleCap=i=>Math.max(0,S.hold-S.sales.reduce((s,x,j)=>j===i?s:s+x.p,0));
+  document.addEventListener('input',e=>{ const t=e.target, ds=t.dataset||{};
+    if(ds.subn){ const [k,i]=ds.subn.split(':'); S[k][+i].n=t.value; render(); }
+    else if(ds.subp){ const [k,i]=ds.subp.split(':'); const v=parseFloat(t.value); S[k][+i].p=isFinite(v)?Math.max(0,v):0; render(); }
+    else if(ds.salep!==undefined){ const v=parseFloat(t.value); S.sales[+ds.salep].p=isFinite(v)?Math.max(0,v):0; render(); }
+    else if(ds.salec!==undefined){ const v=parseFloat(t.value); S.sales[+ds.salec].chg=isFinite(v)?Math.max(-100,v):0; render(); } });
+  document.addEventListener('change',e=>{ const t=e.target, ds=t.dataset||{};
+    if(ds.subp){ const [k,i]=ds.subp.split(':'); const c=r2(subCap(k,+i)); if(S[k][+i].p>c){ S[k][+i].p=c; } t.value=S[k][+i].p; render(); }
+    else if(ds.salep!==undefined){ const i=+ds.salep, c=r2(saleCap(i)); if(S.sales[i].p>c) S.sales[i].p=c; t.value=S.sales[i].p; render(); }
+    else if(ds.salec!==undefined){ t.value=S.sales[+ds.salec].chg; } });
+  document.addEventListener('click',e=>{ const t=e.target, ds=t.dataset||{};
+    if(t.id==='vcAdd'||t.id==='otAdd'){ const k=t.id==='vcAdd'?'vcSubs':'otSubs'; S[k].push({n:'',p:0}); renderSubs(k); render(); }
+    else if(ds.subdel){ const [k,i]=ds.subdel.split(':'); S[k].splice(+i,1); renderSubs(k); render(); }
+    else if(t.id==='saleAdd'){ S.sales.push({p:0,chg:0}); renderSales(); render(); }
+    else if(ds.saledel!==undefined){ S.sales.splice(+ds.saledel,1); renderSales(); render(); } });
+
+  // ---- existing table editors ----
+  document.addEventListener('change',e=>{ const t=e.target;
+    if(t.dataset&&t.dataset.sn!==undefined){ S.stages[+t.dataset.sn].n=t.value||('階段 '+(+t.dataset.sn+1)); render(); return; }
+    if(t.tagName!=='INPUT'||t.type!=='number') return; const v=parseFloat(t.value); if(!isFinite(v)) return;
+    if(t.dataset.tu!==undefined){ S.tiers[+t.dataset.tu].upto=Math.max(0,v); }
+    else if(t.dataset.tr2!==undefined){ S.tiers[+t.dataset.tr2].r=Math.max(0,v); }
+    else if(t.dataset.su!==undefined){ S.stages[+t.dataset.su].unlock=Math.max(0,v); }
+    else return;
+    S.tiers.sort((a,b)=>a.upto-b.upto); render(); });
+  document.addEventListener('click',e=>{ const t=e.target;
+    if(t.id==='tierAdd'){ const fin=S.tiers.filter(x=>isFinite(x.upto)); const lastUp=fin.length?fin[fin.length-1].upto:1000; S.tiers.push({upto:lastUp+1000,r:S.tiers[S.tiers.length-1].r}); S.tiers.sort((a,b)=>a.upto-b.upto); render(); }
+    else if(t.dataset.del!==undefined){ S.tiers.splice(+t.dataset.del,1); render(); }
+    else if(t.id==='stAdd'){ S.stages.push({n:'新階段',unlock:0}); render(); }
+    else if(t.dataset.sdel!==undefined){ S.stages.splice(+t.dataset.sdel,1); render(); } });
+
+  // ---- 存檔：自動存在瀏覽器 ＋ 匯出／匯入 JSON ----
+  const KEY='accelPlan.v2', OLDKEY='accelPlan.v1'; let saveTimer=null, lastSaved=null, booting=true;
+  const snapshot=()=>({app:'加速師方案',v:2,savedAt:new Date().toISOString(),S:de(ser(S))});
+  function applyState(obj){ const src=obj&&obj.S; if(!src||typeof src!=='object') throw new Error('bad');
+    Object.keys(DEFAULT).forEach(k=>{ S[k]=src[k]!==undefined?src[k]:de(ser(DEFAULT[k])); });
+    // 基本修補 ＋ 舊版（v1 三項制）存檔遷移，避免舊檔或手改檔讓畫面壞掉
+    if(!Array.isArray(S.people)) S.people=[];
+    if(!S.cb||typeof S.cb!=='object') S.cb={};
+    const D=DEFAULT.cb;
+    const f=S.cb.fund&&typeof S.cb.fund==='object'?S.cb.fund:(S.cb.fund=de(ser(D.fund)));
+    if(!Array.isArray(f.rows)) f.rows=[];
+    f.rows=f.rows.map(r=>({n:String((r&&r.n)||''),amt:isFinite(parseFloat(r&&r.amt))?parseFloat(r.amt):0}));
+    if(!isFinite(parseFloat(f.target))) f.target=D.fund.target; else f.target=parseFloat(f.target);
+    delete f.note;
+    const m=S.cb.ma&&typeof S.cb.ma==='object'?S.cb.ma:(S.cb.ma={rows:[]});
+    if(!Array.isArray(m.rows)) m.rows=[];
+    m.rows=m.rows.map(r=>{ r=r||{}; const rev=isFinite(parseFloat(r.rev))?parseFloat(r.rev):'';
+      return {n:String(r.n||''),co:String(r.co||''),
+        delta:r.delta!==undefined&&isFinite(parseFloat(r.delta))?parseFloat(r.delta):(rev!==''?rev:''),
+        rev,ebd:isFinite(parseFloat(r.ebd))?parseFloat(r.ebd):'',adj:isFinite(parseFloat(r.adj))?parseFloat(r.adj):''}; });
+    delete m.note; delete m.target;
+    ['sal','sav'].forEach(k=>{ const c=S.cb[k]&&typeof S.cb[k]==='object'?S.cb[k]:(S.cb[k]={rows:[]});
+      if(!Array.isArray(c.rows)) c.rows=[]; c.rows=c.rows.map(r=>({...de(ser(D[k].rows[0])),...r})); });
+    const t=S.cb.talent&&typeof S.cb.talent==='object'?S.cb.talent:(S.cb.talent={rows:[]});
+    if(!Array.isArray(t.rows)) t.rows=[];
+    t.rows=t.rows.map(r=>{ r=r||{}; const who=String(r.who||'')+(r.role?('／'+String(r.role)):'');
+      return {n:String(r.n||''),who,t:[10,30,50].includes(+r.t)?+r.t:10,ok:!!r.ok}; });
+    delete t.note; delete t.target;
+    CBKEYS.forEach(k=>{ if(!S.cb[k].rows.length) S.cb[k].rows=[de(ser(D[k].rows[0]))]; });
+    delete S.works; delete S.c;
+    ['vcSubs','otSubs','sales','tiers','stages'].forEach(k=>{ if(!Array.isArray(S[k])) S[k]=de(ser(DEFAULT[k])); });
+    if(!S.tiers.some(x=>x.upto===Infinity)) S.tiers.push({upto:Infinity,r:S.tiers.length?S.tiers[S.tiers.length-1].r:4});
+    ['val','cost','targetRev','aRev','aNi','aEbitda'].forEach(k=>{ const v=parseFloat(S[k]); S[k]=isFinite(v)?Math.max(0,v):DEFAULT[k]; });
+    S.hold=clamp(parseFloat(S.hold)||0,0,100); }
+  function syncInputs(){ $('coName').value=S.coName; $('vcName').value=S.vcName; $('val').value=S.val;
+    $('holdN').value=S.hold; $('holdR').value=S.hold; $('otN').value=r2(100-S.hold); $('otR').value=r2(100-S.hold);
+    $('avgCost').value=S.cost; $('targetRev').value=S.targetRev; $('aRev').value=S.aRev; $('aNi').value=S.aNi; $('aEbitda').value=S.aEbitda;
+    const ft=document.querySelector('[data-cbtarget="fund"]'); if(ft) ft.value=S.cb.fund.target; }
+  function rebuildAll(){ syncInputs(); renderSubs('vcSubs'); renderSubs('otSubs'); renderSales(); CBKEYS.forEach(renderCB); render(); }
+  const tstr=d=>d.toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  // sticky：匯入／匯出／清除／錯誤訊息會留著，直到使用者再輸入東西，才換回自動儲存狀態
+  let sticky=false;
+  function setStatus(msg,warn,stick){ const e=$('saveStatus'); e.innerHTML=msg; e.classList.toggle('warn',!!warn); sticky=!!stick; }
+  document.addEventListener('input',()=>{ sticky=false; },true);
+  function saveNow(){ try{ const snap=snapshot(); localStorage.setItem(KEY,ser(snap)); lastSaved=new Date(snap.savedAt); if(!sticky) setStatus(`自動儲存於此瀏覽器 · 最後儲存 <b>${tstr(lastSaved)}</b>。換電腦或要備份請用「匯出存檔」。`); }
+    catch(err){ setStatus('無法自動儲存（瀏覽器封鎖了本機儲存，或空間不足）。請用「匯出存檔」保存。',true,true); } }
+  function scheduleSave(){ if(booting) return; clearTimeout(saveTimer); saveTimer=setTimeout(saveNow,400); }
+  function loadLocal(){ try{ let raw=localStorage.getItem(KEY); if(!raw) raw=localStorage.getItem(OLDKEY); if(!raw) return null; const obj=de(raw); return obj&&obj.S?obj:null; }catch(err){ return null; } }
+  $('exportBtn').addEventListener('click',async()=>{ const snap=snapshot(); const d=new Date(snap.savedAt), ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    const name=`加速師方案_${(S.coName.trim()||'未命名').replace(/[\\/:*?"<>|]/g,'_')}_${ymd}.json`;
+    const payload=ser(snap);
+    let dl=null; try{ if(window.claude&&window.claude.use) dl=await window.claude.use('downloads'); }catch(err){ dl=null; }
+    if(dl){ try{ await dl.save({filename:name,data:payload}); setStatus(`已匯出 <b>${esc(name)}</b>。`,false,true); }
+      catch(err){ setStatus('匯出已取消，或此處無法儲存檔案。',true,true); }
+      return; }
+    const blob=new Blob([payload],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setStatus(`已匯出 <b>${esc(name)}</b>。`,false,true); });
+  $('importBtn').addEventListener('click',()=>{ $('importFile').value=''; $('importFile').click(); });
+  $('importFile').addEventListener('change',e=>{ const f2=e.target.files&&e.target.files[0]; if(!f2) return;
+    const rd=new FileReader(); rd.onload=()=>{ let obj; try{ obj=de(String(rd.result)); }catch(err){ setStatus('匯入失敗：這不是有效的存檔（JSON 格式錯誤）。',true,true); return; }
+      if(!obj||obj.app!=='加速師方案'||!obj.S){ setStatus('匯入失敗：這不是加速師方案的存檔。',true,true); return; }
+      const who=obj.S.coName?`「${obj.S.coName}」`:'', when=obj.savedAt?tstr(new Date(obj.savedAt)):'未知時間';
+      const oldv=(+obj.v||1)<2?'（舊版三項制存檔，會自動轉成五項點數制，點數改依新級距重算）':'';
+      if(!confirm(`匯入存檔${who}（${f2.name}，存於 ${when}）${oldv}？\n目前頁面上的內容會被覆蓋。`)) return;
+      try{ applyState(obj); }catch(err){ setStatus('匯入失敗：存檔內容不完整。',true,true); return; }
+      rebuildAll(); saveNow(); setStatus(`已匯入 <b>${esc(f2.name)}</b>，並自動儲存於此瀏覽器。`,false,true); };
+    rd.readAsText(f2,'utf-8'); });
+  $('resetBtn').addEventListener('click',()=>{ if(!confirm('清除所有輸入、回到預設值？\n此瀏覽器裡的自動存檔也會一併清除，無法復原。建議先「匯出存檔」。')) return;
+    try{ localStorage.removeItem(KEY); localStorage.removeItem(OLDKEY); }catch(err){}
+    applyState({S:de(ser(DEFAULT))}); rebuildAll(); setStatus('已清除，回到預設值。',false,true); });
+
+  const saved=loadLocal();
+  if(saved){ try{ applyState(saved); }catch(err){} }
+  rebuildAll(); booting=false;
+  if(saved&&saved.savedAt) setStatus(`已還原此瀏覽器的自動存檔（${tstr(new Date(saved.savedAt))}）${(+saved.v||1)<2?'，舊版三項制資料已轉成五項點數制':''}。`,false,true);
+  else setStatus('輸入會自動儲存於此瀏覽器；換電腦或要備份請用「匯出存檔」。',false,true);
+})();
+</script>
+
+</body>
+</html>
