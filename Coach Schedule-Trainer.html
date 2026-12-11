@@ -1,0 +1,684 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>加速師配對跟進系統</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+<style>
+/* Layout: home screen first (本週三件事 + 90 天儀表板), six data sheets behind tabs; pairing (人×專案) is the unit of management */
+:root{
+  --bg:#F5F7F8;--paper:#FFFFFF;--fg:#1C2733;--muted:#5E6B78;--line:#D9DFE4;
+  --accent:#1F7A5C;--accent-soft:#E3F1EA;
+  --amber:#B8741A;--amber-soft:#FBF0DC;
+  --red:#B5473F;--red-soft:#F8E4E2;
+  --blue:#2F5FA3;--blue-soft:#E4ECF8;
+  --grey:#8B96A0;--grey-soft:#ECEFF1;
+  --hint:#FFF9E8;
+  --display:"Noto Serif TC",serif;--body:"Noto Sans TC",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121A20;--paper:#1A242C;--fg:#E8EDF1;--muted:#9AA7B3;--line:#2E3B46;
+  --accent:#4FB58E;--accent-soft:#1E3A30;--amber:#E0A049;--amber-soft:#3A2E17;
+  --red:#E07B72;--red-soft:#402325;--blue:#7FA6E6;--blue-soft:#1F2E47;--grey:#8795A1;--grey-soft:#242E36;--hint:#2A2A1E;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121A20;--paper:#1A242C;--fg:#E8EDF1;--muted:#9AA7B3;--line:#2E3B46;
+  --accent:#4FB58E;--accent-soft:#1E3A30;--amber:#E0A049;--amber-soft:#3A2E17;
+  --red:#E07B72;--red-soft:#402325;--blue:#7FA6E6;--blue-soft:#1F2E47;--grey:#8795A1;--grey-soft:#242E36;--hint:#2A2A1E;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1200px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:1.6rem;line-height:1.3}h2{font-size:1.1rem}h3{font-size:.95rem}
+p{margin:0}.muted{color:var(--muted)}.small{font-size:.82rem}.tiny{font-size:.74rem}
+.eyebrow{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+
+header{padding-block:26px 16px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:.78rem;background:var(--accent-soft);color:var(--accent);font-weight:500;white-space:nowrap}
+.pillin{font:inherit;color:inherit;background:transparent;border:none;border-bottom:1px dashed currentColor;width:8em;padding:0 2px;outline:none}.pillin:focus{border-bottom-style:solid}.pillin::placeholder{color:inherit;opacity:.6}
+.pill.amber{background:var(--amber-soft);color:var(--amber)}.pill.blue{background:var(--blue-soft);color:var(--blue)}
+.pill.red{background:var(--red-soft);color:var(--red)}.pill.grey{background:var(--grey-soft);color:var(--muted)}
+
+/* tabs */
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;gap:4px;overflow-x:auto;padding-block:12px 0;border-bottom:2px solid var(--line);scrollbar-width:thin}
+.tab{border:1px solid var(--line);border-bottom:none;background:var(--paper);color:var(--muted);padding:8px 13px;border-radius:6px 6px 0 0;cursor:pointer;font:inherit;font-size:.86rem;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.tab .k{font-size:.68rem;font-weight:700;min-width:18px;height:18px;padding:0 4px;border-radius:9px;display:inline-grid;place-items:center;background:var(--line);color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--fg);font-weight:500;border-color:var(--accent);border-bottom:2px solid var(--paper);margin-bottom:-2px}
+.tab[aria-selected="true"] .k{background:var(--accent);color:#fff}
+.tab.home{border-color:var(--accent)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--paper);border:1px solid var(--line);border-top:none;border-radius:0 0 8px 8px;padding:18px}
+.panel[hidden]{display:none}
+
+.guide{background:var(--hint);border-left:3px solid var(--amber);padding:12px 14px;border-radius:0 6px 6px 0;margin-bottom:16px;display:grid;gap:4px}
+.guide .t{font-weight:700;font-size:.85rem;color:var(--amber)}
+.guide ol,.guide ul{margin:4px 0 0;padding-left:1.2em;font-size:.86rem}
+.guide li{margin:2px 0}
+.phead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px}
+
+/* home */
+.home{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+@media(max-width:900px){.home{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px 18px;min-width:0}
+.card.soft{background:var(--bg)}
+.col{display:grid;gap:16px;align-content:start}
+.top3{display:grid;gap:10px;margin-top:10px}
+.t3{display:grid;grid-template-columns:28px 1fr;gap:10px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--paper)}
+.t3 .n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem}
+.t3 .h{font-weight:500}
+.t3 .m{font-size:.8rem;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.t3 .ev{font-size:.8rem;margin-top:4px}
+.t3 .ev b{font-weight:500;color:var(--accent)}
+.empty{font-size:.84rem;color:var(--muted);padding:10px;border:1px dashed var(--line);border-radius:6px;text-align:center}
+.kpis{display:grid;gap:10px;margin-top:10px}
+.kpi{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;font-size:.84rem}
+.kpi .track{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.kpi .track i{display:block;height:100%;background:var(--accent)}
+.kpi b{font-weight:500}
+.bytask{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.bt{border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--paper);min-width:0}
+.bt .l{font-size:.76rem;color:var(--muted)}
+.bt .v{font-size:1.3rem;font-weight:700;line-height:1.2}
+.bt .s{font-size:.74rem;color:var(--muted)}
+.stagebar{display:flex;gap:2px;margin-top:6px}
+.stagebar i{flex:1;height:6px;border-radius:2px;background:var(--line)}
+.stagebar i.on{background:var(--accent)}
+.excepts{display:grid;gap:6px;margin-top:10px}
+.ex{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:start;font-size:.84rem;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--paper)}
+.ex i{width:10px;height:10px;border-radius:50%;margin-top:7px}
+.ex.red i{background:var(--red)}.ex.yellow i{background:var(--amber)}.ex.green i{background:var(--accent)}.ex.grey i{background:var(--grey)}
+.ex .why{color:var(--muted);font-size:.78rem}
+.ex .tag{font-size:.74rem;white-space:nowrap}
+.rules{display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin-top:10px}
+.rules i{display:inline-flex;align-items:center;gap:5px}
+.rules i::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.support{display:grid;gap:6px;margin-top:10px}
+.sp{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:.84rem;padding:8px 10px;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 6px 6px 0}
+.sp .who{font-size:.76rem;color:var(--muted)}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:.83rem;min-width:760px}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:7px 9px;vertical-align:top;text-align:left}
+th:last-child,td:last-child{border-right:none}tr:last-child td{border-bottom:none}
+thead th{background:var(--bg);font-weight:500;color:var(--muted);font-size:.75rem;white-space:nowrap;position:sticky;top:0;z-index:1}
+thead th .q{display:block;color:var(--fg);font-weight:400;font-size:.72rem;white-space:normal;max-width:170px;opacity:.85}
+thead th.grp{background:var(--accent-soft);color:var(--accent);text-align:center;font-weight:700;letter-spacing:.04em}
+td.idx{color:var(--muted);width:40px;white-space:nowrap}
+td[contenteditable]{min-width:96px;cursor:text}
+td[contenteditable]:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+td.name{font-weight:500;white-space:nowrap}
+select,input[type=date],input[type=time],input[type=number],textarea{font:inherit;font-size:.82rem;color:var(--fg);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:3px 6px;max-width:100%}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+select.ok{background:var(--accent-soft);border-color:var(--accent)}
+select.warn{background:var(--amber-soft);border-color:var(--amber)}
+select.bad{background:var(--red-soft);border-color:var(--red)}
+select.info{background:var(--blue-soft);border-color:var(--blue)}
+select.off{background:var(--grey-soft);color:var(--muted)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;padding:0 7px;height:22px;border-radius:4px;font-size:.74rem;font-weight:500;border:1px solid var(--line);color:var(--muted);background:var(--paper);cursor:pointer;user-select:none;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.on.c2{background:var(--blue);border-color:var(--blue)}
+.chip.on.c3{background:var(--amber);border-color:var(--amber)}
+.score{display:inline-flex;gap:2px}
+.score span{width:20px;height:20px;border-radius:3px;border:1px solid var(--line);display:grid;place-items:center;font-size:.72rem;cursor:pointer;color:var(--muted)}
+.score span.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.total{font-weight:700;font-size:1.05rem}
+.total.hi{color:var(--accent)}
+.star{cursor:pointer;font-size:1.05rem;color:var(--line);user-select:none;line-height:1}
+.star.on{color:var(--amber)}
+.sync{font-size:.74rem;color:var(--muted);white-space:nowrap}
+.sync.on{color:var(--accent)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+button.btn{font:inherit;font-size:.84rem;padding:7px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--accent)}
+button.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.toast{font-size:.82rem;color:var(--accent)}
+.rank{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--amber);color:#fff;font-size:.72rem;font-weight:700}
+
+/* stages legend */
+.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+@media(max-width:900px){.stages{grid-template-columns:repeat(3,1fr)}}
+.st{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:.78rem;background:var(--bg);min-width:0}
+.st b{display:block;font-size:.84rem}
+.st .c{font-size:1.2rem;font-weight:700;color:var(--accent)}
+.st .ev{color:var(--muted);font-size:.72rem;margin-top:4px}
+.closed{margin-top:8px;font-size:.78rem;color:var(--muted)}
+
+/* goals */
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:900px){.months{grid-template-columns:1fr}}
+.month{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:10px;align-content:start;background:var(--bg)}
+.month .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.month.now{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.month dl{margin:0;display:grid;gap:6px;font-size:.82rem}
+.month dt{color:var(--muted);font-size:.72rem}
+.month dd{margin:0}
+.month dd[contenteditable]{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:4px 8px}
+.month dd[contenteditable]:focus{outline:2px solid var(--accent)}
+.sentence{margin-top:16px;background:var(--hint);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:.95rem;line-height:2.1}
+.sentence span[contenteditable]{display:inline-block;min-width:60px;border-bottom:2px solid var(--amber);padding:0 6px;background:var(--paper);border-radius:3px 3px 0 0;font-weight:500}
+.sentence span[contenteditable]:focus{outline:none;background:var(--amber-soft)}
+.review{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:900px){.review{grid-template-columns:1fr}}
+.review ol{margin:8px 0 0;padding-left:1.3em;font-size:.86rem;display:grid;gap:6px}
+.review textarea{width:100%;min-height:40px;resize:vertical;margin-top:3px}
+
+/* sync tab */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.steps{display:grid;gap:10px;counter-reset:s;margin-top:10px}
+.step{display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:.86rem}
+.step::before{counter-increment:s;content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:.74rem;font-weight:700}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.day{border:1px solid var(--line);border-radius:4px;min-height:92px;padding:4px;font-size:.7rem;background:var(--bg);min-width:0}
+.day .d{color:var(--muted);margin-bottom:4px}
+.day .e{background:var(--accent);color:#fff;border-radius:3px;padding:2px 4px;margin-bottom:3px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day .e.done{background:var(--grey)}
+.day .e.dl{background:transparent;color:var(--amber);border:1px dashed var(--amber)}
+.day.today{border-color:var(--accent);background:var(--accent-soft)}
+.phase{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.ph{border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:.82rem;background:var(--bg)}
+.ph b{display:block;margin-bottom:4px}
+footer{margin-top:28px;font-size:.8rem;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <div class="eyebrow">Google Sheets 模板預覽 · 第二版 · 每位加速師一份副本</div>
+    <h1>加速師配對跟進系統</h1>
+    <p class="muted small" style="margin-top:6px">管理單位從「人」改成「人 × 專案的配對」。平常只看首頁一屏；六張資料表在後面。表格可直接點選修改，首頁數字會跟著變。人名與公司皆為虛構。</p>
+  </div>
+  <div class="pills">
+    <label class="pill" for="advName">加速師：<input id="advName" class="pillin" placeholder="輸入你的名字" autocomplete="name"></label>
+    <span class="pill amber">90 天週期：2026/11/03 – 2027/01/31</span>
+    <span class="pill grey">今天 11/08（日）· 第 1 月第 2 週</span>
+  </div>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab home" role="tab" data-p="p0" aria-selected="true"><span class="k">首頁</span>本週與 90 天儀表板</button>
+  <button class="tab" role="tab" data-p="p1"><span class="k">1</span>專案需求表</button>
+  <button class="tab" role="tab" data-p="p2"><span class="k">2</span>十人人脈盤點</button>
+  <button class="tab" role="tab" data-p="p3"><span class="k">3</span>配對表（人 × 專案）</button>
+  <button class="tab" role="tab" data-p="p4"><span class="k">4</span>跟進行動表</button>
+  <button class="tab" role="tab" data-p="p5"><span class="k">5</span>90 天目標與檢討</button>
+  <button class="tab" role="tab" data-p="p6"><span class="k">6</span>行事曆同步</button>
+</div>
+
+<!-- ═══ 首頁 ═══ -->
+<section class="panel" id="p0">
+  <div class="home">
+    <div class="col">
+      <div class="card soft">
+        <div class="eyebrow">本週三件最重要的行動 · 11/09 – 11/15</div>
+        <h2 style="margin-top:4px">只做這三件，其他放培養清單</h2>
+        <div class="top3" id="top3"></div>
+        <p class="tiny muted" style="margin-top:10px">在分頁 ④ 點星號選擇。每件行動都要有「完成證據」：做完會留下什麼，才算完成。</p>
+      </div>
+      <div class="card soft">
+        <div class="eyebrow">例外提醒 · 自動判斷自分頁 ③④</div>
+        <h2 style="margin-top:4px">哪些配對需要處理</h2>
+        <div class="excepts" id="excepts"></div>
+        <div class="rules">
+          <i style="--c:var(--red)">紅：行動逾期，未改期也未說明</i>
+          <i style="--c:var(--amber)">黃：配對進行中但沒有下一步</i>
+          <i style="--c:var(--accent)">綠：下一步明確且未逾期</i>
+          <i style="--c:var(--grey)">灰：已結案／暫緩</i>
+        </div>
+        <p class="tiny muted" style="margin-top:6px">顏色只代表管理狀態，不代表這個人的價值，也不代表成交機率。</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card soft">
+        <div class="eyebrow">90 天目標進度 · 自動統計</div>
+        <h2 style="margin-top:4px">第 1 月：盤點與驗證</h2>
+        <div class="kpis" id="kpis"></div>
+      </div>
+      <div class="card soft">
+        <div class="eyebrow">依任務分開看 · 最高階段</div>
+        <div class="bytask" id="bytask"></div>
+        <p class="tiny muted" style="margin-top:8px">募資、人才、併購分開呈現。推薦一位候選人與完成一次資方會議不是同一種成果。</p>
+      </div>
+      <div class="card soft">
+        <div class="eyebrow">需要主管協助的事</div>
+        <div class="support" id="support"></div>
+        <p class="tiny muted" style="margin-top:8px">來自分頁 ④「主管支援需求」欄。週會先談這些，不只催進度。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 1 專案需求表 ═══ -->
+<section class="panel" id="p1" hidden>
+  <div class="guide">
+    <div class="t">為什麼要先把需求說清楚</div>
+    <p class="small">只寫「找投資人、找人才、找併購」加速師沒辦法配對。每個需求都要有<b>具體目標、必要條件、不適合條件、時程、可對外說的範圍、誰負責確認適配</b>。不明確的先寫「待確認」並指定負責人，不要讓加速師自己猜。</p>
+  </div>
+  <div class="tw"><table id="tProjects">
+    <thead><tr>
+      <th>專案 ID</th><th>專案（公司）</th><th>任務類型</th>
+      <th>具體目標<span class="q">募多少、什麼職位、買方或賣方</span></th>
+      <th>必要條件<span class="q">產業、階段、經歷、規模</span></th>
+      <th>不適合條件<span class="q">不接受的條件、利益衝突</span></th>
+      <th>時程<span class="q">何時啟動、哪個里程碑</span></th>
+      <th>可對外資料<span class="q">已核准的揭露範圍</span></th>
+      <th>適配確認人</th>
+    </tr></thead><tbody></tbody>
+  </table></div>
+</section>
+
+<!-- ═══ 2 人脈盤點 ═══ -->
+<section class="panel" id="p2" hidden>
+  <div class="guide">
+    <div class="t">回想提示（照這個順序想，直到列滿十位）</div>
+    <ul>
+      <li>現任或過往客戶、供應商、合作夥伴 → 前同事、前主管、同學、校友 → 商會、協會、社團、課程認識的人 → 會計師、律師、銀行、投資等專業夥伴 → 企業主、高階主管、獵才、產業專家。</li>
+      <li>不必都是投資人或老闆。能提供判斷、引薦、人才或產業資訊的人同樣可以列入。</li>
+      <li>「能力」要寫<b>能力＋事例</b>：「曾協助一家製造業找到接班團隊」比「很有人脈」有用。不知道的欄位就填「未知」，不要為了填滿而猜。</li>
+    </ul>
+  </div>
+  <div class="tw"><table id="tPeople">
+    <thead>
+      <tr><th rowspan="2">ID</th><th rowspan="2">姓名／公司／職稱</th>
+        <th class="grp" colspan="2">關係</th><th class="grp" colspan="3">他是誰</th><th class="grp" colspan="3">他能做什麼</th><th class="grp" colspan="3">可執行性</th></tr>
+      <tr>
+        <th>怎麼認識<span class="q">共同社交圈</span></th>
+        <th>最近互動<span class="q">日期＋一句摘要</span></th>
+        <th>印象深刻的能力<span class="q">能力＋具體事例</span></th>
+        <th>感興趣的議題<span class="q">最多三項，註明來源</span></th>
+        <th>他最近在處理什麼<span class="q">已知／推測／未知</span></th>
+        <th>能直接決定什麼</th>
+        <th>能影響或引薦誰</th>
+        <th>我能先給他什麼<span class="q">資訊、案源、人才、介紹</span></th>
+        <th>可否直接聯絡</th>
+        <th>接觸限制<span class="q">頻率、保密、利益衝突</span></th>
+        <th>配對數<span class="q">自分頁 ③</span></th>
+      </tr>
+    </thead><tbody></tbody>
+  </table></div>
+</section>
+
+<!-- ═══ 3 配對表 ═══ -->
+<section class="panel" id="p3" hidden>
+  <div class="guide">
+    <div class="t">一列＝一位人脈 × 一個專案。同一個人適合兩個專案就是兩列，各自有階段。</div>
+    <ul>
+      <li><b>證據等級</b>是這張表的核心：本人確認 ＞ 過往行為 ＞ 第三方資訊 ＞ 我的推測。「認識某創投主管」不等於「能代表創投決定投資」。</li>
+      <li><b>評分</b>四項各 0–2 分，只用來排優先順序，不是成交機率。總分最高的 3–5 組是本月優先配對。</li>
+      <li><b>階段</b>要有證據才升級（下方對照表）。對方婉拒或要求暫停，就改結束狀態並寫原因，系統不再提醒。</li>
+    </ul>
+  </div>
+  <div class="phead"><h2>配對清單（依總分排序）</h2><span class="pill blue" id="pairCount"></span></div>
+  <div class="tw"><table id="tPairs">
+    <thead><tr>
+      <th>優先</th><th>人脈</th><th>專案 · 任務</th>
+      <th>角色<span class="q">直接參與／引薦／專業協作</span></th>
+      <th>配對假設<span class="q">為什麼認為他有興趣、能貢獻什麼</span></th>
+      <th>證據等級</th>
+      <th>對方意願</th>
+      <th>評分<span class="q">需求匹配／接觸可行／資源適配／時機</span></th>
+      <th>總分</th>
+      <th>階段</th>
+      <th>第一個要確認的問題</th>
+      <th>這對他的好處</th>
+    </tr></thead><tbody></tbody>
+  </table></div>
+  <h3 style="margin-top:18px">階段定義與升級證據</h3>
+  <div class="stages" id="stages"></div>
+  <p class="closed">結束／休眠狀態：<b>暫緩</b>（時機不對，記錄何時回頭）、<b>無適配</b>（接觸後發現不合）、<b>婉拒</b>（對方明確表示不要）、<b>失聯</b>（三次未回）。S5 是「事先定義的階段成果」，不等於已投資、已到職或已完成併購。</p>
+</section>
+
+<!-- ═══ 4 跟進行動表 ═══ -->
+<section class="panel" id="p4" hidden>
+  <div class="guide">
+    <div class="t">每列必須可以執行</div>
+    <ul>
+      <li>「本次行動」寫<b>具體動作＋目的</b>，「希望取得的產出」寫做完會留下什麼。「再聯絡王董」不算。</li>
+      <li>分兩種時間：<b>待辦期限</b>（星期五前完成）與<b>行事曆時段</b>（星期四 14:00–14:30 做這件事）。只有排了時段的行動才同步到日曆，不要把期限變成全天事件。</li>
+      <li>點 ★ 選成本週三件事。完成後要回來填「實際結果」，時間過了不等於完成。</li>
+    </ul>
+  </div>
+  <div class="phead"><h2>行動清單</h2><span class="pill blue" id="actCount"></span></div>
+  <div class="tw"><table id="tActions">
+    <thead><tr>
+      <th>★</th><th>行動 ID</th><th>配對<span class="q">人脈 · 專案</span></th>
+      <th>本次行動<span class="q">動作＋目的</span></th>
+      <th>希望取得的產出</th>
+      <th>待辦期限</th>
+      <th>行事曆時段<span class="q">日期・開始・長度</span></th>
+      <th>方式</th><th>狀態</th>
+      <th>實際結果</th>
+      <th>下一步與期限</th>
+      <th>主管支援需求</th>
+      <th>同步</th>
+    </tr></thead><tbody></tbody>
+  </table></div>
+  <div class="btnrow">
+    <button class="btn" id="addAction">＋ 新增行動</button>
+    <button class="btn ghost" id="syncBtn">同步到 Google 日曆（模擬）</button>
+    <span class="toast" id="syncToast"></span>
+  </div>
+</section>
+
+<!-- ═══ 5 90 天目標 ═══ -->
+<section class="panel" id="p5" hidden>
+  <div class="guide">
+    <div class="t">第一輪 90 天是試行版</div>
+    <p class="small">三個月的主軸是「盤點與驗證 → 媒合與評估 → 里程碑與整理」。數字是預設，第一個月結束後依專案成熟度調整。「接觸六人」以人數計，同一人聊三次算一人；同一人配對兩個專案算兩組配對，但儀表板分開呈現。不要求每位加速師三個月內同時做出募資、人才、併購三種成果，按手上專案的需求來。</p>
+  </div>
+  <div class="months" id="months"></div>
+
+  <h3 style="margin-top:20px">本月目標句型（填空）</h3>
+  <div class="sentence">
+    本月我要針對 <span contenteditable="true" spellcheck="false">鼎勻精密</span> 專案的 <span contenteditable="true" spellcheck="false">經營人才</span> 需求，向 <span contenteditable="true" spellcheck="false">製造業高階主管與獵頭</span> 類對象完成 <span contenteditable="true" spellcheck="false">4</span> 項行動，爭取取得 <span contenteditable="true" spellcheck="false">2 位候選人同意初談</span> 這項可驗證成果。若卡在 <span contenteditable="true" spellcheck="false">老闆對總經理的授權範圍還沒定</span>，需要主管協助 <span contenteditable="true" spellcheck="false">跟鼎勻老闆確認職務條件</span>。
+  </div>
+
+  <div class="review">
+    <div class="card soft">
+      <h3>每週一次 · 20–30 分鐘 · 只答五題</h3>
+      <ol>
+        <li>上週最重要的三個行動完成了嗎？留下什麼結果？<textarea id="r1">林志遠引薦完成，拿到一位加工廠老闆聯絡方式；吳佩珊會議改到 11/12；黃建宏午餐改期。</textarea></li>
+        <li>哪些配對有新證據，應升級、降級或結束？<textarea id="r2">陳美玲 × 橙禧：她主動問場館位置 → 升 S2。張文凱 × 橙禧：還沒問，維持 S0。</textarea></li>
+        <li>本週最重要的三個行動是什麼？<textarea id="r3">見首頁星號。</textarea></li>
+        <li>是否已排入行事曆？<textarea id="r4">三件都排了時段。</textarea></li>
+        <li>哪件事需要主管介入？<textarea id="r5">鼎勻總經理的職務條件與授權範圍，需要主管跟老闆確認。</textarea></li>
+      </ol>
+    </div>
+    <div class="card soft">
+      <h3>每月一次 · 檢討品質，不只檢討次數</h3>
+      <ol>
+        <li>哪類人脈最能有效對應目前需求？<textarea id="m1"></textarea></li>
+        <li>哪些配對原本只是想像，接觸後發現不適合？<textarea id="m2"></textarea></li>
+        <li>卡點是關係不足，還是專案本身條件不清楚？<textarea id="m3"></textarea></li>
+        <li>哪些合作值得培養，但不適合本季推進？<textarea id="m4"></textarea></li>
+        <li>下個月應停止哪些活動，把時間移到哪裡？<textarea id="m5"></textarea></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 6 行事曆同步 ═══ -->
+<section class="panel" id="p6" hidden>
+  <div class="two">
+    <div>
+      <h2>架構：試算表是主資料，Google 日曆是排程主體</h2>
+      <div class="steps">
+        <div class="step"><div>加速師從母版「建立副本」，得到自己的試算表。只看得到自己的資料。</div></div>
+        <div class="step"><div>分頁 ④ 有排「行事曆時段」的行動，按「同步」後在加速師自己的 Google 日曆建立事件；<b>同一行動 ID 對應同一事件 ID</b>，改時間就更新原事件，不重複新增。</div></div>
+        <div class="step"><div>行動取消 → 事件取消。行動完成 → 仍須回表填「實際結果」，不能只憑時間已過認定完成。</div></div>
+        <div class="step"><div>Apple 行事曆：在 iPhone／Mac 加入同一個 Google 帳號並勾選行事曆，事件自動出現、雙向可編輯。<b>不要</b>另外複製一份到 iCloud 行事曆。</div></div>
+        <div class="step"><div>第一版以表格時間為準。若之後允許從日曆改期回寫表格，再另訂衝突規則。</div></div>
+      </div>
+      <h3 style="margin-top:18px">分兩階段導入</h3>
+      <div class="phase">
+        <div class="ph"><b>第一階段：驗證制度</b>加速師手動把本週三件事排進 Google 日曆。先確認欄位與流程真的有人用。</div>
+        <div class="ph"><b>第二階段：自動化</b>Apps Script 依行動 ID 建立、更新、取消事件。需另外開發與測試；試算表不會自己同步。</div>
+      </div>
+      <h3 style="margin-top:18px">事件長什麼樣</h3>
+      <div class="tw" style="margin-top:8px"><table style="min-width:0">
+        <thead><tr><th>欄位</th><th>內容</th></tr></thead>
+        <tbody>
+          <tr><td>標題</td><td>【人才｜P002】吳佩珊－交付總經理職缺條件</td></tr>
+          <tr><td>時間</td><td>行事曆時段的日期、開始、長度</td></tr>
+          <tr><td>地點</td><td>方式（電話／視訊／地點名稱）</td></tr>
+          <tr><td>說明</td><td>本次行動、希望取得的產出、準備事項。<b>不放</b>投資意向、個人資料、併購底價等敏感內容；敏感資料留在有權限的試算表。</td></tr>
+          <tr><td>提醒</td><td>前一天 18:00 ＋ 前 30 分鐘</td></tr>
+          <tr><td>邀請</td><td>內部跟進時段不預設邀請外部聯絡人；外部會議邀請另行確認</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h2>同步後的兩週日曆</h2>
+      <p class="small muted" style="margin-top:6px">依分頁 ④ 目前內容模擬。實心＝已排時段的行動；虛線＝只有待辦期限、不進日曆。</p>
+      <div class="week" id="week1"></div>
+      <div class="week" id="week2"></div>
+      <p class="small muted" style="margin-top:12px">主管端：母版另有「主管面板」，只讀取各副本的階段人數、90 天達成率與「需要主管協助」欄，不讀人脈姓名與對話內容。</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>此頁為設計預覽，資料存在頁面裡，重新整理會回到範例值。</span>
+  <span>正式版：Google Sheets 母版 ＋ Apps Script。</span>
+</footer>
+</div>
+
+<script>
+// ───────── constants ─────────
+const TODAY='2026-11-08', WEEK_START='2026-11-09', WEEK_END='2026-11-15';
+const TASKS=['募資','人才','併購'];
+const ROLES=['直接參與','引薦','專業協作'];
+const EVID=['本人確認','過往行為','第三方資訊','我的推測'];
+const WILL=['未詢問','待回覆','有興趣','暫不考慮'];
+const STAGES=[
+  ['S0 待驗證','加速師認為可能適合','找到接觸路徑並發出合適邀約'],
+  ['S1 已接觸','已發出訊息或邀請','對方有效回覆或完成交流'],
+  ['S2 需求已確認','已確認偏好、需求或限制','雙方認為有值得討論的配對'],
+  ['S3 同意媒合','願意看資料或接受介紹','取得必要同意並安排實質交流'],
+  ['S4 實質評估','會談、面試或資料評估中','雙方確認下一個具體評估步驟'],
+  ['S5 里程碑達成','達成事先定義的階段成果','依專案另行定義']];
+const CLOSED=['暫緩','無適配','婉拒','失聯'];
+const STAGE_OPTS=STAGES.map(s=>s[0]).concat(CLOSED);
+const SCORE_DIM=['需求匹配','接觸可行','資源適配','時機'];
+const ACT_STATUS=['待執行','完成','改期','取消'];
+const MODES=['電話','視訊','面談','午餐','活動','內部工作'];
+
+// ───────── sample data (fictional) ─────────
+const projects=[
+  {id:'P001',name:'晨光烘焙',task:'募資',goal:'募資 2,000 萬，用於併購同區 3 家獨立烘焙坊；可增資或可轉債',must:'偏好餐飲／零售經驗的投資人；單位 200 萬起；接受 3 年後整體出售',no:'不接受要求單店經營權的投資人；不接受競業集團',time:'12 月底前完成第一輪意向，明年 Q1 簽約',open:'一頁匿名摘要（已核准）；財報僅限 S3 以上',owner:'Eyad'},
+  {id:'P002',name:'鼎勻精密',task:'人才',goal:'總經理一位：接手日常營運，3 年內讓老闆退出',must:'製造業 10 年以上、帶過 50 人團隊、45 歲以下、能到桃園',no:'只想當顧問不進駐；要求股權但不投入資金',time:'12 月前完成 3 位初談，明年 2 月到職',open:'職務說明可揭露；公司名稱在 S2 後才揭露',owner:'待確認（請主管指定）'},
+  {id:'P003',name:'鼎勻精密',task:'併購',goal:'找同業上下游買方，整體或 51% 出售',must:'年營收 2 億以上的同業或下游組裝廠；接受留任老闆一年交接',no:'純財務買家；要求先裁員的買方',time:'明年 Q1 開始接觸，Q2 初步評估',open:'僅匿名摘要；保密協議後才揭露',owner:'Eyad'},
+  {id:'P004',name:'橙禧宴會',task:'募資',goal:'募資 1,500 萬開第二館，每單位 100 萬',must:'有餐飲、婚慶或場地人脈的投資人；接受 5 年回收',no:'要求保證報酬；要求參與日常經營',time:'明年 1 月底前完成募資',open:'第一館損益摘要（已核准）',owner:'Eyad'},
+];
+const people=[
+  {id:'C001',name:'陳美玲／前連鎖餐飲集團／營運長（已退）',met:'BNI 分會',last:'10/28 聊她退休後想做的事',skill:'20 年開 12 家店；去年把品牌賣給集團，完整走過一次出售流程',topics:'展店、人才訓練、二代接班（本人說）',now:'已知：半退休當顧問，手上有閒置資金',decide:'自己的投資',influence:'餐飲圈老闆、集團併購部門',give:'介紹橙禧老闆給她看場館',reach:'可直接聯絡',limit:'無'},
+  {id:'C002',name:'林志遠／會計師事務所／合夥人',met:'大學同學',last:'11/05 電話，請他介紹加工廠老闆',skill:'專做中小企業股權與稅務；幫兩家加工廠做帳',topics:'節稅、公司架構、高爾夫（本人說）',now:'已知：開始接投資案的 DD',decide:'事務所接案',influence:'他的客戶（兩家加工廠、數家餐飲）',give:'介紹需要帳務重整的客戶',reach:'可直接聯絡',limit:'客戶資料需客戶同意才能介紹'},
+  {id:'C003',name:'黃建宏／家族螺絲工廠／總經理',met:'高中同學',last:'9/12 同學會，聊接班壓力',skill:'懂製造業現場；接班一年把交期從 45 天壓到 30 天',topics:'自動化、接班的煩惱（本人說）',now:'推測：想擴規模但缺資金與人',decide:'工廠的採購與合作',influence:'父親（董事長）',give:'分享鼎勻老闆退場的經驗',reach:'可直接聯絡',limit:'父親還掌握重大決策'},
+  {id:'C004',name:'周品妍／婚禮顧問公司／創辦人',met:'前同事的太太',last:'11/02 訊息往來',skill:'一年服務 300 對新人，供應商網絡完整',topics:'婚慶市場、場館合作、品牌（第三方）',now:'已知：公司穩定，想找新成長來源',decide:'公司合作對象',influence:'300 對新人、婚慶供應商',give:'橙禧優先合作價',reach:'可直接聯絡',limit:'無'},
+  {id:'C005',name:'張文凱／前上市公司／財務長（已退）',met:'教會',last:'6/20 聚餐，聊兒子創業',skill:'很會跟銀行談；主導過兩次聯貸',topics:'退休理財、兒子創業（本人說）',now:'已知：退休兩年，有閒置資金；推測：保守',decide:'自己的投資',influence:'銀行主管、前公司同事',give:'幫他兒子的新創看一次商業模式',reach:'可直接聯絡，但關係較久',limit:'未知'},
+  {id:'C006',name:'吳佩珊／獨立獵頭／創辦人',met:'BNI 分會',last:'11/01 分會，聊她剛獨立',skill:'專挖製造業高階主管；去年成功放了 3 位廠長',topics:'人才市場、薪資行情（本人說）',now:'已知：剛獨立開獵頭公司，需要案源',decide:'接案',influence:'製造業高階主管人才庫',give:'鼎勻總經理職缺直接給她做',reach:'可直接聯絡',limit:'獵頭費用需專案負責人同意'},
+  {id:'C007',name:'劉國棟／三家烘焙坊／老闆',met:'社區管委會',last:'10/15 店裡聊',skill:'產品力強，排隊名店；但不會管帳',topics:'麵粉、咖啡、加盟（本人說）',now:'已知：第三家店賠錢，很累',decide:'自己的三家店',influence:'烘焙同業',give:'先幫他看三家店損益',reach:'可直接聯絡',limit:'對「被併購」字眼敏感，先別提'},
+  {id:'C008',name:'許雅婷／保險經紀／資深經理',met:'前同事',last:'10/30 午餐',skill:'客戶多是中小企業老闆；傳承規劃做得細',topics:'傳承、保單、老闆們的近況（本人說）',now:'已知：想往財富管理走',decide:'無',influence:'約 40 位中小企業主客戶',give:'教她「股權」怎麼跟客戶講',reach:'可直接聯絡',limit:'介紹客戶需客戶同意'},
+  {id:'C009',name:'楊士弘／律師事務所／合夥人',met:'VT Markets 活動',last:'8/08 活動後喝酒',skill:'做過兩次公司併購，熟交易架構',topics:'交易架構、紅酒（本人說）',now:'推測：想多接中小企業案',decide:'接案',influence:'買方企業法務、其他律師',give:'鼎勻併購案法律部分交給他',reach:'需重啟，關係較久',limit:'無'},
+  {id:'C010',name:'蔡依婷／前電商／營運長',met:'EMBA 同學',last:'10/20 同學聚會',skill:'把一家小店做到年營收 3 億；組織從 8 人帶到 120 人',topics:'數據、組織、下一份工作（本人說）',now:'已知：剛離職，在看機會',decide:'自己的職涯',influence:'電商圈營運主管',give:'介紹晨光老闆聊通路',reach:'可直接聯絡',limit:'未知'},
+];
+// pairings: person × project
+let pairs=[
+  {id:'M01',c:'C001',p:'P004',role:'直接參與',why:'她做過連鎖出售、有閒置資金，而且本人說想看場館',ev:'本人確認',will:'有興趣',sc:[2,2,2,1],stage:'S2 需求已確認',q:'她的投資金額區間與回收年限期待',benefit:'符合她半退休後「小額投資熟悉產業」的想法'},
+  {id:'M02',c:'C001',p:'P001',role:'直接參與',why:'她走過連鎖整併，看得懂這題',ev:'過往行為',will:'未詢問',sc:[2,2,1,1],stage:'S0 待驗證',q:'她對烘焙業有沒有興趣',benefit:'整併經驗可再用一次'},
+  {id:'M03',c:'C006',p:'P002',role:'專業協作',why:'這就是她的工作，而且她剛獨立需要案源',ev:'本人確認',will:'有興趣',sc:[2,2,2,2],stage:'S3 同意媒合',q:'獵頭費用結構與專案負責人是否同意',benefit:'第一個獨立接的高階職缺'},
+  {id:'C010P002',c:'C010',p:'P002',role:'直接參與',why:'剛離職在看機會，帶過 120 人組織；但製造業經驗不足',ev:'本人確認',will:'未詢問',sc:[1,2,2,2],stage:'S0 待驗證',q:'她是否願意考慮製造業、能否到桃園',benefit:'從營運長到總經理的職涯跳板'},
+  {id:'M05',c:'C002',p:'P003',role:'引薦',why:'他幫兩家加工廠做帳，認識老闆',ev:'過往行為',will:'有興趣',sc:[2,2,1,1],stage:'S1 已接觸',q:'那兩家老闆有沒有擴張意圖',benefit:'若成交，併購後的帳務整合可能是他的案'},
+  {id:'M06',c:'C003',p:'P003',role:'直接參與',why:'同業上下游，可能想收購或合作',ev:'我的推測',will:'未詢問',sc:[1,2,1,0],stage:'S0 待驗證',q:'父親是否授權他談這種事',benefit:'擴規模的捷徑'},
+  {id:'M07',c:'C007',p:'P001',role:'直接參與',why:'他可能就是被整併的那一家；第三家店賠錢',ev:'本人確認',will:'待回覆',sc:[2,2,2,1],stage:'S1 已接觸',q:'他對「保留品牌、交出管理」的接受度',benefit:'止血，而且保住前兩家店'},
+  {id:'M08',c:'C004',p:'P004',role:'引薦',why:'她手上有 300 對新人與供應商，可介紹投資人',ev:'第三方資訊',will:'未詢問',sc:[1,2,2,1],stage:'S0 待驗證',q:'她的供應商裡誰有投資意願',benefit:'第二館的優先合作權'},
+  {id:'M09',c:'C005',p:'P004',role:'直接參與',why:'有閒置資金，但保守、關係較久',ev:'我的推測',will:'未詢問',sc:[1,1,2,1],stage:'S0 待驗證',q:'他對餐飲業的看法',benefit:'穩定現金流的實體投資'},
+  {id:'M10',c:'C009',p:'P003',role:'專業協作',why:'併購律師，也認識買方法務',ev:'過往行為',will:'未詢問',sc:[2,1,2,1],stage:'S0 待驗證',q:'他是否方便重啟聯絡',benefit:'中小企業併購案源'},
+  {id:'M11',c:'C008',p:'P004',role:'引薦',why:'她客戶有餐飲老闆',ev:'第三方資訊',will:'暫不考慮',sc:[1,2,1,0],stage:'暫緩',q:'',benefit:'',closeWhy:'她說年底業績壓力大，明年 2 月再提'},
+  {id:'M12',c:'C010',p:'P001',role:'直接參與',why:'通路經驗對烘焙連鎖有用',ev:'我的推測',will:'未詢問',sc:[1,2,1,1],stage:'S0 待驢證',q:'',benefit:''},
+];
+pairs[11].stage='S0 待驗證';
+let actions=[
+  {id:'A-001',pair:'M03',act:'線上會議：交付鼎勻總經理職缺條件，確認獵頭費用結構',out:'她同意接案；兩週內給 3 位候選人',due:'2026-11-12',date:'2026-11-12',time:'10:30',len:60,mode:'視訊',status:'待執行',result:'',next:'',help:'職務授權範圍與薪資上限，需主管跟鼎勻老闆確認',star:true,synced:true},
+  {id:'A-002',pair:'M01',act:'咖啡：給陳美玲看橙禧第一館損益摘要，問她的投資區間',out:'已確認的金額區間與回收期待，或明確婉拒',due:'2026-11-14',date:'2026-11-11',time:'14:00',len:60,mode:'面談',status:'待執行',result:'',next:'',help:'',star:true,synced:true},
+  {id:'A-003',pair:'M07',act:'幫劉國棟整理三家店損益，順便探「保留品牌交出管理」的接受度',out:'他同意我把數字整理成一頁；對整併字眼的反應',due:'2026-11-15',date:'2026-11-13',time:'20:00',len:90,mode:'面談',status:'待執行',result:'',next:'',help:'',star:true,synced:true},
+  {id:'A-004',pair:'M05',act:'電話：請林志遠介紹兩家加工廠老闆',out:'至少一位的聯絡方式與引薦方式',due:'2026-11-07',date:'2026-11-07',time:'15:00',len:30,mode:'電話',status:'完成',result:'介紹了一位（王老闆），下週約；另一位他說年底再提',next:'11/19 前約到王老闆，先聊產業不談案子',help:'',star:false,synced:true},
+  {id:'A-005',pair:'M06',act:'午餐：聊黃建宏接班一年的狀況，不談項目',out:'他主動問我在做什麼；知道父親授權到哪',due:'2026-11-06',date:'',time:'',len:60,mode:'午餐',status:'待執行',result:'',next:'',help:'',star:false,synced:false},
+  {id:'A-006',pair:'C010P002',act:'咖啡：介紹鼎勻接手機會，問她對製造業與桃園的接受度',out:'她願意見老闆一次，或明確不考慮',due:'2026-11-21',date:'2026-11-20',time:'15:00',len:60,mode:'面談',status:'待執行',result:'',next:'',help:'',star:false,synced:true},
+  {id:'A-007',pair:'M08',act:'邀周品妍參加創投不卡卡講座，介紹橙禧老闆',out:'她出席並與橙禧老闆交換聯絡方式',due:'2026-11-22',date:'2026-11-22',time:'14:00',len:180,mode:'活動',status:'待執行',result:'',next:'',help:'',star:false,synced:false},
+  {id:'A-008',pair:'M09',act:'電話：問候張文凱、聊他兒子的新創',out:'約到 12 月見面',due:'2026-11-18',date:'2026-11-18',time:'19:00',len:30,mode:'電話',status:'待執行',result:'',next:'',help:'',star:false,synced:false},
+  {id:'A-009',pair:'M02',act:'內部工作：寫一頁晨光匿名摘要（給陳美玲用）',out:'一頁摘要，專案負責人核准',due:'2026-11-14',date:'2026-11-10',time:'09:00',len:60,mode:'內部工作',status:'待執行',result:'',next:'',help:'需主管核准對外摘要內容',star:false,synced:true},
+];
+
+// ───────── helpers ─────────
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const edit=(txt,cls,on)=>{const td=el('td',cls,txt||'');td.contentEditable='true';td.spellcheck=false;if(on)td.oninput=()=>on(td.textContent);return td};
+const sel=(opts,val,on,cls)=>{const s=el('select',cls||'');opts.forEach(o=>{const op=el('option',null,o);op.value=o;if(o===val)op.selected=true;s.appendChild(op)});s.onchange=()=>on(s.value,s);return s};
+const person=id=>people.find(p=>p.id===id);
+const project=id=>projects.find(p=>p.id===id);
+const pname=id=>(person(id)||{}).name.split('／')[0];
+const stageIdx=s=>STAGES.findIndex(x=>x[0]===s); // -1 if closed
+const total=pr=>pr.sc.reduce((a,b)=>a+b,0);
+const pct=(a,b)=>Math.min(100,Math.round(a/b*100))||0;
+const pairLabel=pr=>`${pname(pr.c)} · ${project(pr.p).name}（${project(pr.p).task}）`;
+
+// ───────── render all ─────────
+function renderAll(){renderProjects();renderPeople();renderPairs();renderActions();renderHome();renderGoals();renderWeeks();}
+
+function renderProjects(){
+  const tb=$('#tProjects tbody');tb.innerHTML='';
+  projects.forEach(p=>{
+    const tr=el('tr');
+    tr.appendChild(el('td','idx',p.id));tr.appendChild(edit(p.name,'name',v=>{p.name=v}));
+    const tt=el('td');tt.appendChild(sel(TASKS,p.task,v=>{p.task=v;renderAll()}));tr.appendChild(tt);
+    ['goal','must','no','time','open','owner'].forEach(k=>tr.appendChild(edit(p[k],null,v=>{p[k]=v})));
+    tb.appendChild(tr)});
+}
+function renderPeople(){
+  const tb=$('#tPeople tbody');tb.innerHTML='';
+  people.forEach(c=>{
+    const tr=el('tr');
+    tr.appendChild(el('td','idx',c.id));tr.appendChild(edit(c.name,'name',v=>{c.name=v}));
+    ['met','last','skill','topics','now','decide','influence','give'].forEach(k=>tr.appendChild(edit(c[k],null,v=>{c[k]=v})));
+    const tr1=el('td');tr1.appendChild(sel(['可直接聯絡','需引薦','需重啟，關係較久','不確定'],c.reach.startsWith('可直接')?'可直接聯絡':c.reach,v=>{c.reach=v}));tr.appendChild(tr1);
+    tr.appendChild(edit(c.limit,null,v=>{c.limit=v}));
+    const n=pairs.filter(x=>x.c===c.id).length;
+    tr.appendChild(el('td',null,`<b>${n}</b> <span class="tiny muted">組</span>`));
+    tb.appendChild(tr)});
+}
+function renderPairs(){
+  const tb=$('#tPairs tbody');tb.innerHTML='';
+  const sorted=[...pairs].sort((a,b)=>(stageIdx(b.stage)<0)-(stageIdx(a.stage)<0)||total(b)-total(a));
+  const active=sorted.filter(x=>stageIdx(x.stage)>=0);
+  sorted.forEach(pr=>{
+    const closed=stageIdx(pr.stage)<0;
+    const tr=el('tr');if(closed)tr.style.opacity=.6;
+    const rank=active.indexOf(pr);
+    tr.appendChild(el('td','idx',rank>-1&&rank<5?`<span class="rank">${rank+1}</span>`:''));
+    tr.appendChild(el('td','name',`${pname(pr.c)}<br><span class="tiny muted">${pr.c}</span>`));
+    const tp=el('td');tp.appendChild(sel(projects.map(p=>`${p.id} ${p.name}·${p.task}`),`${pr.p} ${project(pr.p).name}·${project(pr.p).task}`,v=>{pr.p=v.split(' ')[0];renderAll()}));tr.appendChild(tp);
+    const tr1=el('td');const ch=el('div','chips');ROLES.forEach((r,i)=>{const c=el('span','chip c'+(i+1)+(pr.role===r?' on':''),r);c.onclick=()=>{pr.role=r;renderPairs()};ch.appendChild(c)});tr1.appendChild(ch);tr.appendChild(tr1);
+    tr.appendChild(edit(pr.why,null,v=>{pr.why=v}));
+    const te=el('td');te.appendChild(sel(EVID,pr.ev,v=>{pr.ev=v;renderPairs()},pr.ev==='本人確認'?'ok':pr.ev==='我的推測'?'warn':''));tr.appendChild(te);
+    const tw=el('td');tw.appendChild(sel(WILL,pr.will,v=>{pr.will=v;renderPairs()},pr.will==='有興趣'?'ok':pr.will==='暫不考慮'?'bad':pr.will==='待回覆'?'info':''));tr.appendChild(tw);
+    const ts=el('td');const g=el('div',null);g.style.display='grid';g.style.gap='3px';
+    SCORE_DIM.forEach((d,i)=>{const row=el('div',null);row.style.display='flex';row.style.gap='6px';row.style.alignItems='center';row.style.fontSize='.72rem';
+      const sc=el('span','score');[0,1,2].forEach(v=>{const b=el('span',pr.sc[i]===v?'on':'',v);b.onclick=()=>{pr.sc[i]=v;renderAll()};sc.appendChild(b)});
+      row.appendChild(sc);row.appendChild(el('span','muted',d));g.appendChild(row)});
+    ts.appendChild(g);tr.appendChild(ts);
+    tr.appendChild(el('td',null,`<span class="total ${total(pr)>=6?'hi':''}">${total(pr)}</span><span class="tiny muted"> / 8</span>`));
+    const tst=el('td');tst.appendChild(sel(STAGE_OPTS,pr.stage,v=>{pr.stage=v;renderAll()},closed?'off':stageIdx(pr.stage)>=3?'ok':''));
+    if(closed)tst.appendChild(el('div','tiny muted',pr.closeWhy||'（寫原因）'));tr.appendChild(tst);
+    tr.appendChild(edit(pr.q,null,v=>{pr.q=v}));tr.appendChild(edit(pr.benefit,null,v=>{pr.benefit=v}));
+    tb.appendChild(tr)});
+  $('#pairCount').textContent=`${pairs.length} 組 · ${active.length} 組進行中 · 前 5 組為本月優先`;
+  const sg=$('#stages');sg.innerHTML='';
+  STAGES.forEach(s=>{const n=pairs.filter(p=>p.stage===s[0]).length;sg.appendChild(el('div','st',`<b>${s[0]}</b><span class="c">${n}</span> 組<div class="tiny">${s[1]}</div><div class="ev">↑ 升級證據：${s[2]}</div>`))});
+}
+function renderActions(){
+  const tb=$('#tActions tbody');tb.innerHTML='';
+  actions.sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).forEach(a=>{
+    const tr=el('tr');
+    const st=el('td');const s=el('span','star'+(a.star?' on':''),'★');s.title='選為本週三件事';s.onclick=()=>{if(!a.star&&actions.filter(x=>x.star).length>=3){s.animate([{transform:'scale(1)'},{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:300});$('#syncToast').textContent='本週已有三件，先取消一件再選。';setTimeout(()=>$('#syncToast').textContent='',2500);return}a.star=!a.star;renderAll()};st.appendChild(s);tr.appendChild(st);
+    tr.appendChild(el('td','idx',a.id));
+    const tp=el('td');tp.appendChild(sel(pairs.map(pairLabel),pairLabel(pairs.find(p=>p.id===a.pair)),v=>{a.pair=pairs[pairs.map(pairLabel).indexOf(v)].id;renderAll()}));tr.appendChild(tp);
+    tr.appendChild(edit(a.act,null,v=>{a.act=v;renderHome()}));tr.appendChild(edit(a.out,null,v=>{a.out=v;renderHome()}));
+    const td=el('td');const d=el('input');d.type='date';d.value=a.due;d.onchange=()=>{a.due=d.value;renderAll()};td.appendChild(d);tr.appendChild(td);
+    const tc=el('td');const w=el('div',null);w.style.display='grid';w.style.gap='3px';
+    const dd=el('input');dd.type='date';dd.value=a.date;dd.onchange=()=>{a.date=dd.value;a.synced=false;renderAll()};
+    const r2=el('div',null);r2.style.display='flex';r2.style.gap='4px';
+    const tt=el('input');tt.type='time';tt.value=a.time;tt.onchange=()=>{a.time=tt.value;a.synced=false;renderAll()};
+    const ln=el('input');ln.type='number';ln.value=a.len;ln.min=15;ln.step=15;ln.style.width='58px';ln.title='分鐘';ln.onchange=()=>{a.len=+ln.value;a.synced=false};
+    r2.appendChild(tt);r2.appendChild(ln);r2.appendChild(el('span','tiny muted','分'));w.appendChild(dd);w.appendChild(r2);tc.appendChild(w);tr.appendChild(tc);
+    const tm=el('td');tm.appendChild(sel(MODES,a.mode,v=>{a.mode=v}));tr.appendChild(tm);
+    const tss=el('td');tss.appendChild(sel(ACT_STATUS,a.status,v=>{a.status=v;renderAll()},a.status==='完成'?'ok':a.status==='改期'?'warn':a.status==='取消'?'off':'info'));tr.appendChild(tss);
+    tr.appendChild(edit(a.result,null,v=>{a.result=v}));tr.appendChild(edit(a.next,null,v=>{a.next=v;renderHome()}));tr.appendChild(edit(a.help,null,v=>{a.help=v;renderHome()}));
+    const sy=el('td');sy.appendChild(el('span','sync'+(a.synced?' on':''),!a.date?'不進日曆':a.synced?'✓ 已同步':'待同步'));tr.appendChild(sy);
+    tb.appendChild(tr)});
+  $('#actCount').textContent=`${actions.length} 列 · ${actions.filter(a=>a.status==='待執行').length} 待執行 · ${actions.filter(a=>a.star).length}/3 本週三件`;
+}
+function renderHome(){
+  // top 3
+  const t3=$('#top3');t3.innerHTML='';
+  const stars=actions.filter(a=>a.star);
+  if(!stars.length)t3.appendChild(el('div','empty','還沒選。到分頁 ④ 點 ★ 選出本週三件。'));
+  stars.forEach((a,i)=>{const pr=pairs.find(p=>p.id===a.pair);
+    t3.appendChild(el('div','t3',`<div class="n">${i+1}</div><div><div class="h">${a.act}</div><div class="m"><span>${pairLabel(pr)}</span><span>${a.date?a.date.slice(5).replace('-','/')+' '+a.time:'期限 '+a.due.slice(5).replace('-','/')}</span><span>${a.mode}</span></div><div class="ev"><b>完成證據：</b>${a.out}</div></div>`))});
+  // exceptions
+  const ex=$('#excepts');ex.innerHTML='';
+  const rows=[];
+  pairs.forEach(pr=>{
+    const acts=actions.filter(a=>a.pair===pr.id);
+    const open=acts.filter(a=>a.status==='待執行'||a.status==='改期');
+    const overdue=open.filter(a=>a.due&&a.due<TODAY&&a.status==='待執行');
+    let cls,why;
+    if(stageIdx(pr.stage)<0){cls='grey';why=pr.stage+(pr.closeWhy?'：'+pr.closeWhy:'')}
+    else if(overdue.length){cls='red';why=`${overdue[0].id} 期限 ${overdue[0].due.slice(5).replace('-','/')} 已過，未改期也未填結果`}
+    else if(!open.length){cls='yellow';why='進行中但沒有下一步行動'}
+    else{cls='green';why=`下一步：${open[0].act.slice(0,22)}…（${open[0].due.slice(5).replace('-','/')}）`}
+    rows.push({cls,why,pr})});
+  const order={red:0,yellow:1,green:2,grey:3};
+  rows.sort((a,b)=>order[a.cls]-order[b.cls]);
+  rows.filter(r=>r.cls!=='green').forEach(r=>ex.appendChild(el('div','ex '+r.cls,`<i></i><div><div>${pairLabel(r.pr)}</div><div class="why">${r.why}</div></div><span class="tag muted">${r.pr.stage}</span>`)));
+  const g=rows.filter(r=>r.cls==='green').length;
+  ex.appendChild(el('div','ex green',`<i></i><div>另有 ${g} 組配對下一步明確且未逾期</div><span></span>`));
+  // kpis
+  const k=$('#kpis');k.innerHTML='';
+  const uniq=f=>new Set(pairs.filter(f).map(p=>p.c)).size;
+  const K=[
+    ['人脈盤點完成數',people.filter(p=>p.name).length,10,'人'],
+    ['已接觸人數（S1+）',uniq(p=>stageIdx(p.stage)>=1),6,'人'],
+    ['有效需求確認人數（S2+）',uniq(p=>stageIdx(p.stage)>=2),4,'人'],
+    ['雙方同意媒合（S3+）',pairs.filter(p=>stageIdx(p.stage)>=3).length,3,'組'],
+    ['進入實質評估（S4+）',pairs.filter(p=>stageIdx(p.stage)>=4).length,1,'組'],
+    ['專案里程碑達成（S5）',pairs.filter(p=>stageIdx(p.stage)>=5).length,1,'項']];
+  K.forEach(([l,c,t,u])=>k.appendChild(el('div','kpi',`<span>${l}</span><b class="num">${c} / ${t} ${u}</b><div class="track"><i style="width:${pct(c,t)}%"></i></div>`)));
+  // by task
+  const bt=$('#bytask');bt.innerHTML='';
+  TASKS.forEach(t=>{const ps=pairs.filter(p=>project(p.p).task===t&&stageIdx(p.stage)>=0);const mx=Math.max(-1,...ps.map(p=>stageIdx(p.stage)));
+    bt.appendChild(el('div','bt',`<div class="l">${t}</div><div class="v">${ps.length}<span class="s"> 組進行中</span></div><div class="stagebar">${STAGES.map((_,i)=>`<i class="${i<=mx?'on':''}"></i>`).join('')}</div><div class="s">最高 ${mx>=0?STAGES[mx][0]:'—'}</div>`))});
+  // support
+  const sp=$('#support');sp.innerHTML='';
+  const helps=actions.filter(a=>a.help&&a.status!=='完成'&&a.status!=='取消');
+  if(!helps.length)sp.appendChild(el('div','empty','目前沒有需要主管介入的事。'));
+  helps.forEach(a=>sp.appendChild(el('div','sp',`<div>${a.help}<div class="who">${pairLabel(pairs.find(p=>p.id===a.pair))} · ${a.id}</div></div><span class="tiny muted">${a.due.slice(5).replace('-','/')}</span>`)));
+}
+function renderGoals(){
+  const w=$('#months');w.innerHTML='';
+  const G=[
+    {m:'第 1 月 · 盤點與驗證',d:'2026/11',now:true,core:'找出值得投入的關係與配對',act:'完成十人盤點；對六人進行適當接觸；完成四次有效需求交流',res:'形成三組有理由、有驗證資訊的優先配對',chk:'不是只列姓名；是否真正問到需求'},
+    {m:'第 2 月 · 媒合與評估',d:'2026/12',core:'把配對轉成雙方同意的交流',act:'推進三組優先配對；爭取兩次正式媒合或專案會談',res:'至少一組進入實質評估（S4）',chk:'雙方是否同意？條件是否符合？'},
+    {m:'第 3 月 · 里程碑與整理',d:'2027/01',core:'集中推進最有機會的案件',act:'對重點配對完成必要資料與後續會談；完成其他配對的去留判斷',res:'爭取一項預先定義的專案里程碑（S5）；形成下一季清單',chk:'有哪些客觀進展？卡住原因是什麼？'}];
+  G.forEach(g=>{const m=el('div','month'+(g.now?' now':''));
+    m.appendChild(el('div','mh',`<h3>${g.m}</h3><span class="tiny muted">${g.d}</span>`));
+    const dl=el('dl');[['核心目標',g.core],['可控制的行動目標（我能決定做不做）',g.act],['期望成果（需要對方配合）',g.res],['主管檢查重點',g.chk]].forEach(([k,v])=>{dl.appendChild(el('dt',null,k));const dd=el('dd',null,v);if(k!=='主管檢查重點')dd.contentEditable='true';dl.appendChild(dd)});
+    m.appendChild(dl);w.appendChild(m)});
+}
+function renderWeeks(){
+  const build=(id,start)=>{const w=$(id);w.innerHTML='';
+    for(let i=0;i<7;i++){const d=new Date(start+'T00:00:00');d.setDate(d.getDate()+i);const key=d.toISOString().slice(0,10);
+      const day=el('div','day'+(key===TODAY?' today':''));
+      day.appendChild(el('div','d',`${d.getMonth()+1}/${d.getDate()} ${'日一二三四五六'[d.getDay()]}`));
+      actions.filter(a=>a.date===key&&a.status!=='取消').forEach(a=>day.appendChild(el('div','e'+(a.status==='完成'?' done':''),`${a.time} ${pname(pairs.find(p=>p.id===a.pair).c)}·${project(pairs.find(p=>p.id===a.pair).p).task}`)));
+      actions.filter(a=>!a.date&&a.due===key).forEach(a=>day.appendChild(el('div','e dl',`期限 ${pname(pairs.find(p=>p.id===a.pair).c)}`)));
+      w.appendChild(day)}};
+  build('#week1','2026-11-09');build('#week2','2026-11-16');
+}
+$('#addAction').onclick=()=>{actions.push({id:'A-0'+(actions.length+1).toString().padStart(2,'0'),pair:pairs[0].id,act:'',out:'',due:'2026-11-21',date:'',time:'',len:60,mode:'電話',status:'待執行',result:'',next:'',help:'',star:false,synced:false});renderAll()};
+$('#syncBtn').onclick=()=>{let n=0;actions.forEach(a=>{if(a.date&&a.status!=='取消'&&!a.synced){a.synced=true;n++}});renderActions();$('#syncToast').textContent=n?`已建立／更新 ${n} 個 Google 日曆事件（模擬）`:'沒有需要同步的變更';setTimeout(()=>$('#syncToast').textContent='',3500)};
+
+// tabs
+const tabs=[...document.querySelectorAll('.tab')];
+function show(id){tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.p===id));document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id)}
+tabs.forEach(t=>t.onclick=()=>{show(t.dataset.p);try{location.hash=t.dataset.p}catch(e){}});
+renderAll();
+const h=location.hash.replace('#','');if(/^p[0-6]$/.test(h))show(h);
+try{const n=document.getElementById('advName');n.value=localStorage.getItem('advName')||'';n.oninput=()=>{try{localStorage.setItem('advName',n.value)}catch(e){}}}catch(e){}
+</script>
+
+</body></html>
